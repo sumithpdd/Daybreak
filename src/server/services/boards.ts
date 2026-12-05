@@ -14,6 +14,7 @@ import { accessEmails, boardRole, canDeleteBoard, canEditBoard, canEditTasks, ca
 import type { Area, Board, BoardView, Role, Task } from "@/domain/types";
 import type { BoardInput, BoardPatch, TaskCreate, TaskMove, TaskPatch, TaskQuery } from "@/domain/schemas";
 import { getProfile, timezoneOf } from "./profile";
+import { deleteTaskImages } from "../storage";
 
 // ── Boards ───────────────────────────────────────────────────────────────────
 
@@ -123,6 +124,7 @@ export async function deleteBoard(caller: Caller, boardId: string) {
   if (!canDeleteBoard(role)) throw forbidden("Only the board's owner can delete it.");
   const tasks = await queryAll<Task>(col("tasks").where("boardId", "==", boardId));
   await commit([...tasks.map((t) => (b: FirebaseFirestore.WriteBatch) => b.delete(col("tasks").doc(t.id))), (b) => b.delete(col("boards").doc(boardId))]);
+  await Promise.all(tasks.map((t) => deleteTaskImages(t.ownerUid, t.id)));
   return { deleted: true, tasksDeleted: tasks.length };
 }
 
@@ -242,6 +244,8 @@ export async function createTask(caller: Caller, input: z.infer<typeof TaskCreat
     source: caller.source,
     createdBy: caller.email,
     updatedBy: caller.email,
+    ownerUid: board.ownerUid,
+    images: [],
     createdAt: now,
     updatedAt: now,
   });
@@ -256,7 +260,7 @@ export async function updateTask(caller: Caller, taskId: string, patch: z.infer<
   if (!canEditTasks(role)) throw forbidden("You can view this task but not change it.");
   const { columnId, status, relatedIds, ...fields } = patch;
   const now = nowIso();
-  const next: Task = { ...task, ...fields, updatedAt: now, updatedBy: caller.email } as Task;
+  const next: Task = { ...task, ...fields, ownerUid: task.ownerUid || board.ownerUid, images: task.images || [], updatedAt: now, updatedBy: caller.email } as Task;
   if (relatedIds) {
     const kept: string[] = [];
     for (const otherId of relatedIds) {
@@ -323,9 +327,10 @@ export async function completeTask(caller: Caller, taskId: string): Promise<Task
 
 export async function deleteTask(caller: Caller, taskId: string) {
   requireScope(caller, "write");
-  const { role } = await taskFor(caller, taskId);
+  const { task, role } = await taskFor(caller, taskId);
   if (!canEditTasks(role)) throw forbidden("You can view this task but not delete it.");
   await col("tasks").doc(taskId).delete();
+  await deleteTaskImages(task.ownerUid, taskId);
   return { deleted: true };
 }
 

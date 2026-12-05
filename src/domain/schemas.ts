@@ -111,6 +111,13 @@ export const TaskPatch = patchOf(TaskFields).extend({
   status: z.string().optional().describe("Move to the column with this name"),
 });
 
+export const TaskImageUpload = z.object({
+  name: z.string().trim().min(1).max(200),
+  contentType: z.enum(["image/jpeg", "image/png", "image/webp", "image/gif"]),
+  /** Base64, without a data: prefix. Decoded file must be 1.5 MB or smaller. */
+  data: z.string().min(1).max(2_800_000),
+});
+
 export const TaskMove = z.object({
   columnId: id,
   position: z.number().int().min(0).default(0),

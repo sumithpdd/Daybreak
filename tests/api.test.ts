@@ -88,6 +88,7 @@ test("tasks: area picks the board, kind defaults, filters work", async () => {
   const t = await post("/tasks", { title: "Send Aggreko deck", area: "work", dueDate: "2026-12-11" });
   assert.equal(t.status, 201, JSON.stringify(t.body));
   assert.equal(t.body.data.boardId, work.id);
+  assert.equal(t.body.data.ownerUid, "uid-me");
   assert.equal(t.body.data.kind, "task");
   assert.equal(t.body.data.status, "To Do");
   taskId = t.body.data.id;
@@ -336,13 +337,40 @@ test("goals are measured by linked tasks, boards have a quarter, tags can have a
 });
 
 test("OpenAPI spec for ChatGPT", async () => {
+  const prevHub = process.env.HUB_PUBLIC_URL;
+  const prevPublic = process.env.NEXT_PUBLIC_HUB_PUBLIC_URL;
+  delete process.env.HUB_PUBLIC_URL;
+  delete process.env.NEXT_PUBLIC_HUB_PUBLIC_URL;
   const req = new Request(`${BASE}/api/v1/openapi.json?profile=gpt`);
   const res = await rest.GET(req, { params: Promise.resolve({ path: ["openapi.json"] }) });
+  if (prevHub === undefined) delete process.env.HUB_PUBLIC_URL;
+  else process.env.HUB_PUBLIC_URL = prevHub;
+  if (prevPublic === undefined) delete process.env.NEXT_PUBLIC_HUB_PUBLIC_URL;
+  else process.env.NEXT_PUBLIC_HUB_PUBLIC_URL = prevPublic;
   const spec = await res.json();
   assert.equal(spec.openapi, "3.1.0");
+  assert.equal(spec.servers[0].url, `${BASE}/api/v1`);
   const ops = Object.values(spec.paths).flatMap((p: any) => Object.values(p)) as any[];
   assert.ok(ops.length >= 10 && ops.length <= 30, `gpt profile has ${ops.length} operations`);
   assert.ok(ops.some((o) => o.operationId === "createTask"));
   const ids = ops.map((o) => o.operationId);
   assert.equal(new Set(ids).size, ids.length, "operationIds unique");
+});
+
+test("anonymous OpenAPI calls are rate limited", async () => {
+  let sawOk = false;
+  let limited = false;
+  for (let i = 0; i < 80; i++) {
+    const res = await rest.GET(new Request(`${BASE}/api/v1/openapi.json`), {
+      params: Promise.resolve({ path: ["openapi.json"] }),
+    });
+    if (res.status === 200) sawOk = true;
+    if (res.status === 429) {
+      limited = true;
+      assert.ok(res.headers.get("retry-after"));
+      break;
+    }
+  }
+  assert.equal(sawOk, true);
+  assert.equal(limited, true);
 });

@@ -1,9 +1,11 @@
 /**
  * Firestore access for the hub (Admin SDK, server only).
  *
- * All hub data lives under apps/hub/<collection>/<id> in the shared
- * `sumithprojects` project. Clients never read these paths directly: the
- * shared rules deny everything outside users/{uid}, so only the API can.
+ * Each collection is a top-level `daybreak_` name in the shared
+ * `sumithprojects` project, for example `daybreak_tasks`. Document ids stay
+ * stable, so boardId, goalId and the other links still point at the same
+ * records. Clients never read these paths: the shared rules deny everything
+ * outside Invoice Creator's users/{uid} tree.
  */
 import "server-only";
 import { randomBytes } from "node:crypto";
@@ -28,8 +30,28 @@ export type HubCollection =
   | "dailyLogs"
   | "accessTokens";
 
+/** Root collection id for a hub collection. Flat on purpose: daybreak_tasks, not apps/hub/tasks. */
+export const COLLECTION_ID: Record<HubCollection, string> = {
+  users: "daybreak_users",
+  boards: "daybreak_boards",
+  tasks: "daybreak_tasks",
+  learningPaths: "daybreak_learning_paths",
+  okrs: "daybreak_okrs",
+  goals: "daybreak_goals",
+  tags: "daybreak_tags",
+  categories: "daybreak_categories",
+  trips: "daybreak_trips",
+  activities: "daybreak_activities",
+  timeEntries: "daybreak_time_entries",
+  focusSessions: "daybreak_focus_sessions",
+  habits: "daybreak_habits",
+  habitLogs: "daybreak_habit_logs",
+  dailyLogs: "daybreak_daily_logs",
+  accessTokens: "daybreak_access_tokens",
+};
+
 export function col(name: HubCollection): CollectionReference<DocumentData> {
-  return adminDb().collection("apps").doc("hub").collection(name);
+  return adminDb().collection(COLLECTION_ID[name]);
 }
 
 export const nowIso = () => new Date().toISOString();

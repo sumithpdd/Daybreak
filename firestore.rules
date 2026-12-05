@@ -5,10 +5,11 @@ rules_version = '2';
 // Daybreak Hub (C:\code\react\daybreak-hub). Whichever repo deploys last wins,
 // so keep this file identical in both repos.
 //
-// Each app stores data under users/{uid}/<collection>:
-//   Invoice Creator: companies, invoices, expenseClaims
-//   Daybreak Hub:    boards, tasks, okrs, tags, categories, trips, settings,
-//                    activities, timeEntries, focusSessions, habits, habitLogs, dailyLogs
+// Invoice Creator stores data under users/{uid}/<collection>
+// (companies, invoices, expenseClaims).
+// Daybreak Hub stores top-level daybreak_* collections (daybreak_boards,
+// daybreak_tasks, and the rest). Those are server-only: the default deny
+// below covers them. Task files use the same prefix in Storage.
 service cloud.firestore {
   match /databases/{database}/documents {
     function allowedEmail() {

@@ -2,7 +2,8 @@
 export class HubError extends Error {
   constructor(
     message: string,
-    public status: number
+    public status: number,
+    public retryAfter?: number
   ) {
     super(message);
   }

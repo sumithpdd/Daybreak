@@ -8,6 +8,7 @@ import { createHubMcpServer } from "../../../../packages/hub-mcp/src/createServe
 import { runWithCaller } from "../../../../packages/hub-mcp/src/requestContext";
 import { resolveCaller } from "@/server/auth";
 import { HubError } from "@/server/errors";
+import { assertBodySize, limitAnonymous, limitCaller, publicError } from "@/server/guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -29,20 +30,39 @@ function withCors(req: Request, res: Response): Response {
   return out;
 }
 
+function denied(req: Request, e: unknown): Response {
+  const status = e instanceof HubError ? e.status : 401;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex",
+  };
+  if (status === 401) headers["WWW-Authenticate"] = 'Bearer realm="Daybreak Hub", error="invalid_token"';
+  if (e instanceof HubError && e.retryAfter) headers["Retry-After"] = String(e.retryAfter);
+  return withCors(req, new Response(JSON.stringify({ error: publicError(e) }), { status, headers }));
+}
+
 async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return withCors(req, new Response(null, { status: 204 }));
+  try {
+    assertBodySize(req);
+  } catch (e) {
+    return denied(req, e);
+  }
   let caller;
   try {
     caller = await resolveCaller(req.headers.get("authorization"), "mcp");
+    limitCaller(req, caller.uid, "/mcp", req.method);
   } catch (e) {
-    const status = e instanceof HubError ? e.status : 401;
-    return withCors(
-      req,
-      new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unauthorized" }), {
-        status,
-        headers: { "Content-Type": "application/json", "WWW-Authenticate": 'Bearer realm="Daybreak Hub", error="invalid_token"' },
-      })
-    );
+    if (e instanceof HubError && (e.status === 401 || e.status === 403)) {
+      try {
+        limitAnonymous(req);
+      } catch (limited) {
+        return denied(req, limited);
+      }
+    }
+    if (!(e instanceof HubError)) console.error("[api/mcp]", e);
+    return denied(req, e);
   }
 
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
@@ -51,8 +71,8 @@ async function handle(req: Request): Promise<Response> {
     await server.connect(transport);
     return withCors(req, await runWithCaller({ ...caller, source: "mcp" }, () => transport.handleRequest(req)));
   } catch (e) {
-    console.error("[api/mcp]", e);
-    return withCors(req, new Response(JSON.stringify({ error: e instanceof Error ? e.message : String(e) }), { status: 500, headers: { "Content-Type": "application/json" } }));
+    if (!(e instanceof HubError)) console.error("[api/mcp]", e);
+    return denied(req, e instanceof HubError ? e : new HubError(publicError(e), 500));
   } finally {
     await transport.close().catch(() => {});
     await server.close().catch(() => {});

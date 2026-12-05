@@ -1,9 +1,11 @@
 "use client";
 
-import { useAuth } from "@/lib/useAuth";
+import { isFirebaseConfigured } from "@/lib/firebase";
+import { signIn, signOut, useSession } from "@/lib/session";
 
 export default function AuthBar({ online }: { online: boolean }) {
-  const { user, loading, configured, signIn, signOut } = useAuth();
+  const { data, status } = useSession();
+  const user = data?.user;
 
   return (
     <div className="flex items-center gap-3">
@@ -23,21 +25,21 @@ export default function AuthBar({ online }: { online: boolean }) {
         {online ? "Online" : "Offline"}
       </span>
 
-      {!configured ? (
+      {!isFirebaseConfigured ? (
         <span className="rounded-full border border-border px-3 py-1.5 text-xs text-text-muted">
           Local mode
         </span>
-      ) : loading ? (
+      ) : status === "loading" ? (
         <span className="text-xs text-text-muted">Checking...</span>
       ) : user ? (
         <button
           onClick={() => signOut()}
           className="flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1.5 text-xs font-semibold transition hover:border-accent/60"
         >
-          {user.photoURL && (
+          {user.image && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={user.photoURL}
+              src={user.image}
               alt=""
               className="h-5 w-5 rounded-full"
             />

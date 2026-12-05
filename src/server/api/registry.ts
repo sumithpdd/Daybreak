@@ -86,7 +86,7 @@ export function openApi(endpoints: Endpoint[], baseUrl: string, profile: "full" 
       title: "Daybreak Hub API",
       version: "1.0.0",
       description:
-        "Personal tasks, learning paths, habits and time tracking. Tasks have an area (work or personal) and a kind (task, learning or trip). Authenticate with `Authorization: Bearer hubmcp_…` (create a token on /mcp).",
+        "Tasks, goals, habits and time tracking. Tasks have an area (work or personal) and a kind (task, learning or trip). A goal is achieved when every linked task is done. Call getReview for duplicates and stalled work, and listGoals for progress. Authenticate with `Authorization: Bearer hubmcp_…` (create a token on /mcp).",
     },
     servers: [{ url: `${baseUrl}/api/v1` }],
     components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } }, schemas: {} },

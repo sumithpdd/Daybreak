@@ -12,6 +12,7 @@ import * as time from "../services/time";
 import * as daily from "../services/daily";
 import { quickAdd, suggestFields, summariseDay } from "../services/ai";
 import * as goals from "../services/goals";
+import * as images from "../services/images";
 import { earlyConfigured, syncEarly } from "../services/early";
 import { chat } from "../ai/chat";
 
@@ -50,10 +51,10 @@ export const endpoints: Endpoint[] = [
   ep({ id: "deleteBoard", method: "DELETE", path: "/boards/{id}", scope: "write", tag: "Boards", summary: "Delete a board and its tasks (owner only)", handler: ({ caller, params }) => boards.deleteBoard(caller, params.id) }),
 
   // ── Goals ──
-  ep({ id: "listGoals", method: "GET", path: "/goals", scope: "read", tag: "Goals", summary: "Goals with progress measured from their tasks", handler: ({ caller }) => goals.listGoals(caller) }),
-  ep({ id: "createGoal", method: "POST", path: "/goals", scope: "write", tag: "Goals", summary: "Create a goal (outcome or learning). Progress starts at zero until tasks link to it.", body: S.GoalInput, status: 201, handler: ({ caller, body }) => goals.createGoal(caller, body) }),
+  ep({ id: "listGoals", method: "GET", path: "/goals", scope: "read", tag: "Goals", gpt: true, summary: "Goals with progress. A goal is achieved when every linked task is done. One task is enough if it is the only one.", handler: ({ caller }) => goals.listGoals(caller) }),
+  ep({ id: "createGoal", method: "POST", path: "/goals", scope: "write", tag: "Goals", gpt: true, summary: "Create a goal (outcome or learning). Link tasks with goalId.", body: S.GoalInput, status: 201, handler: ({ caller, body }) => goals.createGoal(caller, body) }),
   ep({ id: "getGoal", method: "GET", path: "/goals/{id}", scope: "read", tag: "Goals", summary: "One goal, its progress, and the tasks that count toward it", handler: ({ caller, params }) => goals.getGoal(caller, params.id) }),
-  ep({ id: "updateGoal", method: "PATCH", path: "/goals/{id}", scope: "write", tag: "Goals", summary: "Update a goal", body: S.GoalPatch, handler: ({ caller, params, body }) => goals.updateGoal(caller, params.id, body) }),
+  ep({ id: "updateGoal", method: "PATCH", path: "/goals/{id}", scope: "write", tag: "Goals", gpt: true, summary: "Update a goal. Set status to done when progress is 100%.", body: S.GoalPatch, handler: ({ caller, params, body }) => goals.updateGoal(caller, params.id, body) }),
   ep({ id: "deleteGoal", method: "DELETE", path: "/goals/{id}", scope: "write", tag: "Goals", summary: "Delete a goal. Tasks stay, without the link.", handler: ({ caller, params }) => goals.deleteGoal(caller, params.id) }),
   ep({ id: "suggestFields", method: "POST", path: "/ai/suggest", scope: "read", tag: "AI", summary: "Ask Gemini for a title, description, and icon. Nothing is saved.", body: S.SuggestInput, handler: ({ caller, body }) => suggestFields(caller, body) }),
 
@@ -66,6 +67,9 @@ export const endpoints: Endpoint[] = [
   ep({ id: "moveTask", method: "POST", path: "/tasks/{id}/move", scope: "write", tag: "Tasks", summary: "Move a task to a column and position (drag and drop)", body: S.TaskMove, handler: ({ caller, params, body }) => boards.moveTask(caller, params.id, body) }),
   ep({ id: "completeTask", method: "POST", path: "/tasks/{id}/complete", scope: "write", tag: "Tasks", gpt: true, summary: "Mark a task done (moves it to the board's last column)", handler: ({ caller, params }) => boards.completeTask(caller, params.id) }),
   ep({ id: "deleteTask", method: "DELETE", path: "/tasks/{id}", scope: "write", tag: "Tasks", summary: "Delete a task", handler: ({ caller, params }) => boards.deleteTask(caller, params.id) }),
+  ep({ id: "addTaskImage", method: "POST", path: "/tasks/{id}/images", scope: "write", tag: "Tasks", summary: "Attach an image. Stored at daybreak_tasks/{ownerUid}/{taskId}/{imageId}.", body: S.TaskImageUpload, status: 201, handler: ({ caller, params, body }) => images.addTaskImage(caller, params.id, body) }),
+  ep({ id: "getTaskImage", method: "GET", path: "/tasks/{id}/images/{imageId}", scope: "read", tag: "Tasks", summary: "A short-lived link to a task image", handler: ({ caller, params }) => images.taskImageUrl(caller, params.id, params.imageId) }),
+  ep({ id: "deleteTaskImage", method: "DELETE", path: "/tasks/{id}/images/{imageId}", scope: "write", tag: "Tasks", summary: "Remove a task image", handler: ({ caller, params }) => images.removeTaskImage(caller, params.id, params.imageId) }),
 
   // ── Learning paths ──
   ep({ id: "listLearningPaths", method: "GET", path: "/learning-paths", scope: "read", tag: "Learning", gpt: true, summary: "Learning paths with steps and progress", handler: ({ caller }) => learning.listPaths(caller) }),

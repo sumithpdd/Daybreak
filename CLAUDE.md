@@ -24,7 +24,7 @@ npm run test:api   # REST + sharing + tokens + MCP, in-memory Firestore
   defaults inside `.partial()` and would reset fields).
 - **New REST endpoint:** `src/server/api/endpoints.ts`. **New LLM tool:**
   `src/server/tools/catalog.ts` (shows up in MCP and chat).
-- **Data path:** `apps/hub/<collection>` via `col()` in `src/server/db.ts`.
+- **Data path:** top-level `daybreak_<collection>` via `col()` in `src/server/db.ts`. Every document has `ownerUid`. Task images use the same prefix in Storage: `daybreak_tasks/{ownerUid}/{taskId}/{imageId}`.
   Queries use only equality, `in` (chunked by `queryIn`) and `array-contains`,
   so no composite indexes. Keep it that way or add `firestore.indexes.json`.
 - **Sharing:** boards by email (owner, editors in `owners[]`, viewers in

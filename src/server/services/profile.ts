@@ -10,11 +10,18 @@ import type { ProfilePatch } from "@/domain/schemas";
 /** Get (or create on first use) the caller's profile. First use also creates Work and Personal boards. */
 export async function getProfile(caller: Caller): Promise<Profile> {
   const existing = await getDoc<Profile>("users", caller.uid);
-  if (existing) return existing;
+  if (existing) {
+    if (!existing.ownerUid) {
+      await col("users").doc(caller.uid).set({ ownerUid: caller.uid }, { merge: true });
+      existing.ownerUid = caller.uid;
+    }
+    return existing;
+  }
 
   const now = nowIso();
   const profile: Profile = {
     id: caller.uid,
+    ownerUid: caller.uid,
     email: caller.email,
     name: caller.name || caller.email.split("@")[0],
     timezone: DEFAULT_TIMEZONE,
@@ -55,7 +62,7 @@ export async function getProfile(caller: Caller): Promise<Profile> {
 export async function updateProfile(caller: Caller, patch: z.infer<typeof ProfilePatch>): Promise<Profile> {
   requireScope(caller, "write");
   await getProfile(caller);
-  await col("users").doc(caller.uid).set(clean({ ...patch, updatedAt: nowIso() }), { merge: true });
+  await col("users").doc(caller.uid).set(clean({ ...patch, ownerUid: caller.uid, updatedAt: nowIso() }), { merge: true });
   return (await getDoc<Profile>("users", caller.uid))!;
 }
 

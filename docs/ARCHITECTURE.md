@@ -19,7 +19,7 @@ Browser (React)                     LLM apps                   Scripts / ChatGPT
    src/server/auth.ts        resolveCaller → { uid, email, scopes, source }
    src/server/tools/         one tool catalog for MCP and chat
    src/server/services/      business logic + access checks
-   src/server/db.ts          Firestore (Admin SDK), apps/hub/<collection>
+   src/server/db.ts          Firestore (Admin SDK), daybreak_<collection>
                    │
    src/domain/               Zod schemas, types, pure rules (no I/O)
 ```
@@ -29,7 +29,7 @@ Browser (React)                     LLM apps                   Scripts / ChatGPT
 | Layer | Folder | Rule |
 |---|---|---|
 | Domain | `src/domain/` | Zod schemas (single source of truth for types and validation), entity types, pure rules: permissions, kanban moves, dates, streaks, learning progress. No I/O, no React. |
-| Data access | `src/server/db.ts`, `src/server/firebase-admin.ts` | The only code that talks to Firestore. All hub data is under `apps/hub/<collection>`. |
+| Data access | `src/server/db.ts`, `src/server/firebase-admin.ts` | The only code that talks to Firestore. Collections are top-level `daybreak_` names (`daybreak_tasks`, `daybreak_boards`, and the rest). |
 | Services | `src/server/services/` | Business logic. Every function takes a `Caller` and checks access itself. REST, MCP and chat call these and nothing else. |
 | Auth | `src/server/auth.ts` | Resolves a Bearer credential to a `Caller`; mints, lists and revokes `hubmcp_` tokens. |
 | REST | `src/server/api/endpoints.ts`, `registry.ts`, `src/app/api/v1/[...path]/route.ts` | Each endpoint is declared once: method, path, scope, Zod schemas, handler. The router and the OpenAPI spec are generated from that list. |
@@ -46,27 +46,30 @@ Browser (React)                     LLM apps                   Scripts / ChatGPT
 - **Learning paths** belong to their owner (`sharedWith[]` emails can view). Their steps are ordinary tasks on the path's board.
 - **Personal data** (OKRs, tags, categories, trips, activities, time entries, focus sessions, habits, habit logs, daily logs) is owned by one `ownerUid`.
 - **Scopes:** browser sessions have read and write. `hubmcp_` tokens are read-only or read and write. Tokens can't mint tokens.
+- **Public URL:** the connect page uses the address in the browser. The OpenAPI spec uses `HUB_PUBLIC_URL` when that server env var is set, otherwise the request address. Do not hardcode a deployed host in code or docs.
+- **Abuse limits:** `/api/v1` and `/api/mcp` cap body size and requests per account. Gemini routes (`/chat`, `/ai/suggest`, quick add, day summary) are tighter. Failed sign-ins are capped per IP. Counters live in the instance, so a large flood still needs the Vercel firewall. The service worker does not cache `/api`.
 
 ## Data model
 
-All under `apps/hub/` in the `sumithprojects` project:
+Top-level collections in the `sumithprojects` project. Every document has `ownerUid` (the owner's Firebase uid). Tasks also store `ownerUid` from their board, so a shared board keeps one owner. Ids are unchanged, so `boardId`, `goalId`, `okrId` and `learningPathId` still link the same records.
+
+Task images are files, not Firestore documents. The path is `daybreak_tasks/{ownerUid}/{taskId}/{imageId}` in Cloud Storage. The API writes them. The task stores the file's id, name, type, size, path and owner.
 
 | Collection | Key fields |
 |---|---|
-| `users/{uid}` | profile, `timezone`, `priorities`, `integrations` |
-| `boards` | `name`, `area`, `quarter` (YYYY-Q1), `columns[{id,name}]`, `ownerUid`, `ownerId`, `owners[]`, `members[]`, `accessEmails[]` |
-| `tasks` | `boardId`, `columnId`, `status`, `order`, `title`, `description`, `area` (work, personal), `kind` (task, learning, trip), `priority`, `tags`, `dueDate`, `completedDate`, `timeSpent`, `checklistItems`, `okrId`, `goalId`, `learningPathId`, `pathOrder`, `relatedIds`, `stallNote`, `source` (app, chat, mcp, api, import) |
-| `goals` | `title`, `kind` (outcome, learning), `quarter`, `icon`, `status`, progress from linked tasks |
-| `learningPaths` | `title`, `goal`, `area`, `status`, `targetDate`, `boardId`, `resources[]`, `ownerUid`, `sharedWith[]` |
-| `okrs`, `tags`, `categories`, `trips` | as in Daybreak, plus `ownerUid` |
-| `activities` | Timeular-style activity: `name`, `color`, `earlyId` |
-| `timeEntries` | `start`, `end` (null while running), `durationMin`, `day` (local date, for queries), `activityId`, `taskId`, `source` (timer, manual, focus, early) |
-| `focusSessions`, `habits`, `habitLogs`, `dailyLogs` | personal, keyed by owner |
-| `accessTokens` | sha256 of `hubmcp_` tokens, scopes, expiry |
+| `daybreak_users` | profile, `ownerUid`, `timezone`, `priorities`, `integrations` |
+| `daybreak_boards` | `name`, `area`, `quarter` (YYYY-Q1), `columns[{id,name}]`, `ownerUid`, `ownerId`, `owners[]`, `members[]`, `accessEmails[]` |
+| `daybreak_tasks` | `ownerUid`, `boardId`, `columnId`, `status`, `title`, `goalId`, `relatedIds`, `images[]` |
+| `daybreak_goals` | `title`, `kind` (outcome, learning), `quarter`, `icon`, `status`, `ownerUid` |
+| `daybreak_learning_paths` | `title`, `goal`, `area`, `boardId`, `ownerUid`, `sharedWith[]` |
+| `daybreak_okrs`, `daybreak_tags`, `daybreak_categories`, `daybreak_trips` | personal records, each with `ownerUid` |
+| `daybreak_activities`, `daybreak_time_entries`, `daybreak_focus_sessions` | time tracking, each with `ownerUid` |
+| `daybreak_habits`, `daybreak_habit_logs`, `daybreak_daily_logs` | habits and the daily log, each with `ownerUid` |
+| `daybreak_access_tokens` | sha256 of `hubmcp_` tokens, `ownerUid`, scopes, expiry |
 
 Queries use only equality, `in` and `array-contains`, so no composite indexes are needed.
 
-**Firestore rules** are shared with Invoice Creator. They allow clients only `users/{uid}/**` (Invoice Creator's data) and deny everything else, so `apps/hub/**` is reachable only through the API. Keep `firestore.rules` identical in both repos.
+**Firestore rules** are shared with Invoice Creator. They allow clients only `users/{uid}/**` (Invoice Creator's data) and deny everything else, so `daybreak_*` is reachable only through the API. Keep `firestore.rules` identical in both repos.
 
 ## Adding things
 

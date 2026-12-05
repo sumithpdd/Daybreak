@@ -25,6 +25,7 @@ import { id } from '../utils/id'
 import type { ITask, IUser, ITag, IChecklistItem } from "@/redux/services/apiSlice";
 import RichTextEditor from './RichTextEditor';
 import Checklist from './Checklist';
+import TaskImages from './hub/TaskImages';
 
 // Define types for the tasks data in the modal (using string arrays for IDs)
 interface ITaskData {
@@ -620,6 +621,8 @@ export default function AddOrEditTaskModal() {
               </div>
             </div>
           </div>
+
+          {!isVariantAdd && taskData?.id && <TaskImages taskId={taskData.id} />}
 
           {/* Submit Button */}
           <div className="pt-6">

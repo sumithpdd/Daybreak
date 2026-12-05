@@ -38,8 +38,20 @@ export interface Board extends Timestamps {
 
 export type ChecklistItem = z.infer<typeof S.ChecklistItem>;
 
+/** A file stored at daybreak_tasks/{ownerUid}/{taskId}/{id} in Cloud Storage. */
+export interface TaskImage {
+  id: string;
+  name: string;
+  contentType: string;
+  size: number;
+  path: string;
+  ownerUid: string;
+}
+
 export interface Task extends Timestamps {
   id: string;
+  /** Board owner's uid. Editors can change the task; the owner stays the board owner. */
+  ownerUid: string;
   boardId: string;
   columnId: string;
   status: string; // column name
@@ -76,6 +88,7 @@ export interface Task extends Timestamps {
   source: S.Source;
   createdBy: string;
   updatedBy: string;
+  images?: TaskImage[];
 }
 
 /** A board as the UI sees it: columns with their tasks, plus your role. */
@@ -148,6 +161,7 @@ export interface DailyLog {
 
 export interface Profile extends Timestamps {
   id: string; // uid
+  ownerUid: string;
   email: string;
   name: string;
   avatar?: string;

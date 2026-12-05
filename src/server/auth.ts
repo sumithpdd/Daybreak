@@ -45,6 +45,16 @@ function assertAllowed(email: string) {
 
 const sha256 = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 
+/** Avoid a Firestore write on every API call from a busy LLM session. */
+const tokenTouch = new Map<string, number>();
+function touchToken(id: string, ref: { update: (data: Record<string, unknown>) => Promise<unknown> }) {
+  const now = Date.now();
+  const prev = tokenTouch.get(id) || 0;
+  if (now - prev < 5 * 60_000) return;
+  tokenTouch.set(id, now);
+  void ref.update({ lastUsedAt: FieldValue.serverTimestamp() }).catch(() => {});
+}
+
 export async function resolveCaller(authorization: string | null | undefined, source: Caller["source"] = "api"): Promise<Caller> {
   const raw = (authorization || "").trim();
   const token = raw.startsWith("Bearer ") ? raw.slice(7).trim() : raw;
@@ -58,7 +68,7 @@ export async function resolveCaller(authorization: string | null | undefined, so
     if (t.revoked) throw unauthorized("This access token was revoked.");
     if (t.expiresAt?.toDate && t.expiresAt.toDate().getTime() < Date.now()) throw unauthorized("This access token has expired.");
     assertAllowed(t.email);
-    void doc.ref.update({ lastUsedAt: FieldValue.serverTimestamp() }).catch(() => {});
+    touchToken(doc.id, doc.ref);
     const scopes = (t.scopes as Scope[]).includes("write") ? (["read", "write"] as Scope[]) : (["read"] as Scope[]);
     return { uid: t.uid, email: t.email, scopes, via: "token", source: source === "app" ? "api" : source };
   }
@@ -101,6 +111,7 @@ export async function mintToken(caller: Caller, label: string, scopes: Scope[], 
   await ref.set({
     tokenHash: sha256(token),
     uid: caller.uid,
+    ownerUid: caller.uid,
     email: caller.email,
     label: label || "mcp",
     scopes: scopes.includes("write") ? ["read", "write"] : ["read"],

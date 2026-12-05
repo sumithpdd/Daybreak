@@ -54,30 +54,16 @@ npm run test:api                   # end-to-end API, sharing, MCP tests (no cred
 | `HUB_ALLOWED_EMAILS` | Google accounts allowed to sign in and use the API |
 | `HUB_GEMINI_API_KEY`, `HUB_GEMINI_MODEL` | https://aistudio.google.com/apikey (server only) |
 | `EARLY_API_KEY`, `EARLY_API_SECRET` | EARLY (Timeular) → Settings → API (server only) |
-| `HUB_PUBLIC_URL`, `NEXT_PUBLIC_HUB_PUBLIC_URL` | Optional: the public site URL shown in the OpenAPI spec and on `/mcp` |
+| `HUB_PUBLIC_URL` | Optional, server only. OpenAPI spec. Leave empty to use the address of the request |
 
 ## Connect LLMs
 
-See [docs/MCP.md](docs/MCP.md). In short: create a `hubmcp_` token on `/mcp`,
-add `https://<site>/api/mcp` as a remote MCP server in Claude or Cursor, or
-import `/api/v1/openapi.json?profile=gpt` as a Custom GPT Action in ChatGPT.
-
-## Moving Daybreak's data across
-
-Run this **before** your first sign-in to the hub (otherwise you also get empty
-Work and Personal boards). It's a dry run unless you add `--write`, and it never
-changes Daybreak.
-
-```powershell
-node data-migration/migrate-to-sumithprojects.mjs `
-  --email you@example.com `
-  --source-key "C:\path\to\daybreak-da1a1-firebase-adminsdk.json" `
-  --target-key "C:\path\to\sumithprojects-firebase-serviceaccounts.json"
-# check the board → area list, adjust with --work-boards "Work,Sitecore", then add --write
-```
+See [docs/MCP.md](docs/MCP.md). On `/mcp`, create a `hubmcp_` token and follow the
+steps for GitHub Copilot, Claude, or a ChatGPT Custom GPT Action. The page
+uses the address you opened.
 
 ## Firestore rules
 
 Shared with Invoice Creator: clients may only use `users/{uid}/**` (Invoice
-Creator); everything under `apps/hub/**` is server-only. Keep `firestore.rules`
+Creator). Daybreak collections are top-level `daybreak_*` names and are server-only. Keep `firestore.rules`
 identical in both repos.

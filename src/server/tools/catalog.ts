@@ -160,6 +160,17 @@ export const hubTools: HubTool[] = [
     },
   }),
   t({
+    name: "update_goal",
+    title: "Update a goal",
+    description: "Update a goal. Set status to done when list_goals shows progress at 100 percent. status is active, paused, or done.",
+    scope: "write",
+    input: S.GoalPatch.extend({ goalId: z.string() }),
+    run: async (c, { goalId, ...patch }) => {
+      const g = await goals.updateGoal(c, goalId, patch);
+      return { id: g.id, title: g.title, status: g.status, progress: g.progress };
+    },
+  }),
+  t({
     name: "create_task",
     title: "Create a task",
     description:

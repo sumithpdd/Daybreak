@@ -10,8 +10,7 @@
     "lint": "eslint",
     "icons": "node scripts/generate-icons.mjs",
     "typecheck": "tsc --noEmit",
-    "test:api": "cross-env TSX_TSCONFIG_PATH=tsconfig.test.json tsx --conditions=react-server --test tests/api.test.ts",
-    "migrate": "node data-migration/migrate-to-sumithprojects.mjs"
+    "test:api": "cross-env TSX_TSCONFIG_PATH=tsconfig.test.json tsx --conditions=react-server --test tests/api.test.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.76",

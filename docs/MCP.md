@@ -1,25 +1,28 @@
-# Connect LLMs: Claude, Cursor, ChatGPT
+# Connect LLMs: Copilot, Claude, ChatGPT
 
 Everything goes through the hub API with an opaque token. No Firebase or Gemini
-keys ever go to the LLM app.
+keys ever go to the LLM app. The screen at `/mcp` creates the token and shows
+the steps and the instructions to paste.
 
 ## 1. Create a token
 
-Sign in, open **🔌 Connect** (`/mcp`), choose a label and whether it can add
-and change things, and create it. Copy the `hubmcp_…` token; it's shown once.
-Revoke it on the same page at any time.
+Sign in, open **🔌 Connect** (`/mcp`), pick a label (copilot, claude, or
+chatgpt), leave **Can add and change** on, and create it. Copy the `hubmcp_…`
+token. It is shown once. Revoke it on the same page at any time.
 
-## 2a. Claude, Cursor, other MCP clients
+The server URL is `https://<your-site>/api/mcp`. The token page is `/mcp`.
 
-- **URL:** `https://<your-site>/api/mcp` (not `/mcp`, which is the token page)
-- **Header:** `Authorization: Bearer hubmcp_…`
+## 2a. GitHub Copilot (VS Code)
 
-Claude Desktop or Cursor config:
+1. Command Palette, **MCP: Add Server**, type **HTTP**.
+2. URL: `https://<your-site>/api/mcp`.
+3. In `mcp.json`, set the header and use Agent mode in Copilot Chat:
 
 ```json
 {
-  "mcpServers": {
+  "servers": {
     "daybreak-hub": {
+      "type": "http",
       "url": "https://<your-site>/api/mcp",
       "headers": { "Authorization": "Bearer hubmcp_…" }
     }
@@ -27,20 +30,29 @@ Claude Desktop or Cursor config:
 }
 ```
 
-Restart the app after adding it.
+## 2b. Claude
 
-## 2b. ChatGPT
+On claude.ai or in the Claude app: Settings, Connectors, **Add custom connector**.
+URL as above. Sign-in method **API key**, send as **Authorization: Bearer**, and
+paste the token only (Claude adds the word Bearer).
 
-ChatGPT's own MCP connectors expect OAuth, which the hub doesn't offer yet. Use
-a **Custom GPT Action** instead:
+Claude Desktop's `claude_desktop_config.json` uses `mcpServers` and the full
+`Authorization: Bearer hubmcp_…` header. Restart Claude after saving. Cursor
+uses that same shape.
 
-1. ChatGPT → Explore GPTs → Create → Configure → **Create new action**.
-2. **Import from URL:** `https://<your-site>/api/v1/openapi.json?profile=gpt`
-3. **Authentication:** API Key → Bearer → paste the token.
-4. Instructions, for example: “You manage my Daybreak Hub. Tasks have an area
-   (work or personal) and a kind (task, learning or trip). Call getOverview first.”
+## 2c. ChatGPT
 
-The GPT spec has the everyday operations. The full spec is at `/api/v1/openapi.json`.
+ChatGPT connectors expect OAuth, which the hub does not offer. Use a Custom GPT
+Action until those GPTs retire (scheduled 11 December 2026). The same token
+keeps working in Copilot and Claude.
+
+1. Explore GPTs, Create, Configure, **Create new action**.
+2. Import from URL: `https://<your-site>/api/v1/openapi.json?profile=gpt`
+3. Authentication: API Key, Bearer. Paste the token only, without the word Bearer.
+4. Paste the ChatGPT instructions from `/mcp`.
+
+The GPT spec includes review, goals, create, and complete. The full spec is at
+`/api/v1/openapi.json`.
 
 ## Tools
 
@@ -50,7 +62,8 @@ The GPT spec has the everyday operations. The full spec is at `/api/v1/openapi.j
 | `list_boards` | read | Boards, columns, your role and sharing |
 | `list_tasks` | read | Filter by area, kind, state, board, path, due dates, text |
 | `review_tasks` | read | Why tasks are open, duplicates, related tasks, habit trends |
-| `list_goals` | read | Goals and progress from linked tasks |
+| `list_goals` | read | Goals and progress. 100 percent means every linked task is done |
+| `update_goal` | write | Change a goal. Set status to done when it is achieved |
 | `suggest_fields` | read | Draft a title, description and icon. Nothing is saved |
 | `get_task` | read | One task in full |
 | `list_learning_paths` | read | Paths with steps and progress |
@@ -69,7 +82,7 @@ The in-app ✨ chat uses the same tools with Gemini.
 
 ## Example prompts
 
+- “What is open, which titles are duplicates, and which goals are not finished?”
+- “Help me brainstorm tasks for this goal. Do not save any until I say yes.”
+- “Close the Cineworld cancellation, then tell me if the spending goal is achieved.”
 - “Add a work task to send the Aggreko deck to James by Friday, high priority.”
-- “Create a personal learning path for Rust with 5 steps and the Rust book as a resource.”
-- “What did I finish yesterday, and how long did I spend on demos?”
-- “Start a timer on Deep work for the Lithia demo task.”

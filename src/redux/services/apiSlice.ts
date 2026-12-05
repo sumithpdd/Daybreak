@@ -23,6 +23,7 @@ import type {
   Profile,
   Tag,
   Task,
+  TaskImage,
   TaskReview,
   TimeEntry,
   Trip,
@@ -152,7 +153,7 @@ export const fireStoreApi = createApi({
     }),
     updateTask: b.mutation<ITask, { boardId?: string; columnId?: string; taskId: string; taskData: Partial<ITask> }>({
       query: ({ taskId, taskData }) => {
-        const { id: _i, order: _o, boardId: _b, createdAt: _c, updatedAt: _u, createdBy: _cb, updatedBy: _ub, completedDate: _d, source: _s, type: _t, ...fields } = taskData;
+        const { id: _i, order: _o, boardId: _b, createdAt: _c, updatedAt: _u, createdBy: _cb, updatedBy: _ub, completedDate: _d, source: _s, type: _t, ownerUid: _ou, images: _im, ...fields } = taskData;
         return { url: `/tasks/${taskId}`, method: "PATCH", body: fields };
       },
       invalidatesTags: ["Boards", "Overview", "Paths", "Goals"],
@@ -183,6 +184,17 @@ export const fireStoreApi = createApi({
     }),
     completeTask: b.mutation<ITask, string>({ query: (id) => ({ url: `/tasks/${id}/complete`, method: "POST" }), invalidatesTags: ["Boards", "Overview", "Paths", "Goals"] }),
     deleteTask: b.mutation<unknown, string>({ query: (id) => ({ url: `/tasks/${id}`, method: "DELETE" }), invalidatesTags: ["Boards", "Overview", "Paths", "Goals"] }),
+    addTaskImage: b.mutation<{ image: TaskImage; url: string }, { taskId: string; name: string; contentType: string; data: string }>({
+      query: ({ taskId, ...body }) => ({ url: `/tasks/${taskId}/images`, method: "POST", body }),
+      invalidatesTags: ["Boards"],
+    }),
+    fetchTaskImageUrl: b.query<{ url: string }, { taskId: string; imageId: string }>({
+      query: ({ taskId, imageId }) => ({ url: `/tasks/${taskId}/images/${imageId}` }),
+    }),
+    deleteTaskImage: b.mutation<unknown, { taskId: string; imageId: string }>({
+      query: ({ taskId, imageId }) => ({ url: `/tasks/${taskId}/images/${imageId}`, method: "DELETE" }),
+      invalidatesTags: ["Boards"],
+    }),
     quickAdd: b.mutation<{ draft: Record<string, unknown>; task?: ITask }, { text: string; create: boolean }>({ query: (body) => ({ url: "/tasks/quick-add", method: "POST", body }), invalidatesTags: ["Boards", "Overview"] }),
 
     // Goals
@@ -297,6 +309,9 @@ export const {
   useMoveTaskMutation,
   useCompleteTaskMutation,
   useDeleteTaskMutation,
+  useAddTaskImageMutation,
+  useFetchTaskImageUrlQuery,
+  useDeleteTaskImageMutation,
   useQuickAddMutation,
   useFetchLearningPathsQuery,
   useCreateLearningPathMutation,
