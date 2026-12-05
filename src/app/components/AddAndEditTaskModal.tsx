@@ -14,10 +14,13 @@ import {
 } from "@/redux/features/appSlice";
 import {
   useFetchBoardsQuery,
-  useUpdateBoardMutation,
+  useAddTaskMutation,
+  useUpdateTaskMutation,
   useFetchUsersQuery,
   useFetchTagsQuery,
+  useFetchGoalsQuery,
 } from "@/redux/services/apiSlice";
+import AiSuggestButton from "./hub/AiSuggestButton";
 import { id } from '../utils/id'
 import type { ITask, IUser, ITag, IChecklistItem } from "@/redux/services/apiSlice";
 import RichTextEditor from './RichTextEditor';
@@ -40,8 +43,12 @@ interface ITaskData {
   notes?: string;
   updatedBy?: string;
   type?: 'task' | 'trip';
+  area?: 'work' | 'personal';
+  kind?: 'task' | 'learning' | 'trip';
+  priority?: 'low' | 'medium' | 'high' | 'urgent';
   location?: string;
   bookingRef?: string;
+  goalId?: string | null;
 }
 
 // These will be populated from the API
@@ -66,7 +73,10 @@ export default function AddOrEditTaskModal() {
   let { data: boards } = useFetchBoardsQuery();
   let { data: users = [] } = useFetchUsersQuery();
   let { data: tags = [] } = useFetchTagsQuery();
-  let [updateBoard, { isLoading }] = useUpdateBoardMutation();
+  const { data: goals = [] } = useFetchGoalsQuery();
+  const [addTask, { isLoading: isAdding }] = useAddTaskMutation();
+  const [updateTask, { isLoading: isUpdating }] = useUpdateTaskMutation();
+  const isLoading = isAdding || isUpdating;
   const [taskData, setTaskData] = useState<ITaskData>();
   const [isTaskTitleEmpty, setIsTaskTitleEmpty] = useState<boolean>(false);
   const [isTaskStatusEmpty, setIsTaskStatusEmpty] = useState<boolean>(false);
@@ -105,6 +115,10 @@ export default function AddOrEditTaskModal() {
         if (isVariantAdd) {
           setTaskData({
             ...initialTaskData,
+            id: id(),
+            status: columnNames[0] || "",
+            area: activeBoard.area || 'personal',
+            kind: 'task',
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           });
@@ -129,8 +143,12 @@ export default function AddOrEditTaskModal() {
               timeEstimate: activeTask.timeEstimate || undefined,
               checklistItems: activeTask.checklistItems || [],
               type: activeTask.type || 'task',
+              area: activeTask.area || activeBoard.area || 'personal',
+              kind: activeTask.kind || (activeTask.type === 'trip' ? 'trip' : 'task'),
+              priority: activeTask.priority,
               location: activeTask.location || "",
               bookingRef: activeTask.bookingRef || "",
+              goalId: activeTask.goalId || null,
             });
           }
         }
@@ -248,34 +266,13 @@ export default function AddOrEditTaskModal() {
     }
 
     // if all conditions are met
-    if (title && status && doesStatusExists) {
-      if (boards) {
-        const activeBoard = boards.find(
-          (board: { name: string }) => board.name === currentBoardTitle
-        );
-        if (activeBoard) {
-          const { columns } = activeBoard;
-          const getStatusColumn = columns?.find(
-            (column: { name: string }) => column.name === status
-          );
-          const getStatusColumnIndex = columns?.findIndex(
-            (column: { name: string }) => column.name === status
-          );
-          
-          if (getStatusColumn) {
-            const { tasks } = getStatusColumn;
-            const addNewTask = [...(tasks || []), taskData as any];
-            const updatedStatusColumn = { ...getStatusColumn, tasks: addNewTask };
-            const columnsCopy = [...columns];
-            columnsCopy[getStatusColumnIndex] = updatedStatusColumn;
-            
-            updateBoard({
-              boardId: activeBoard.id,
-              boardData: { columns: columnsCopy }
-            });
-            closeModal();
-          }
-        }
+    if (title && status && doesStatusExists && taskData) {
+      const activeBoard = boards?.find((board) => board.name === currentBoardTitle);
+      if (activeBoard) {
+        addTask({ boardId: activeBoard.id, taskData: { ...(taskData as unknown as Partial<ITask>), status } })
+          .unwrap()
+          .then(closeModal)
+          .catch((err) => alert(typeof err === "string" ? err : "Couldn't add the task"));
       }
     }
   };
@@ -301,74 +298,11 @@ export default function AddOrEditTaskModal() {
       setStatusExists(false);
     }
     
-    if (title && status && doesStatusExists) {
-      if (boards) {
-        const activeBoard = boards.find(
-          (board: { name: string }) => board.name === currentBoardTitle
-        );
-        if (activeBoard) {
-          const { columns } = activeBoard;
-          const getStatusColumnIndex = columns?.findIndex(
-            (column: { name: string }) => column.name === status
-          );
-
-          // Check if the task status to edit is equal to the column.name
-          if (status === initialTaskColumn) {
-            const updatedStatusColumn = {
-              ...columns[getStatusColumnIndex],
-              tasks: (columns[getStatusColumnIndex]?.tasks || []).map(
-                (task: any, index: number) => {
-                  if (index === currentTaskIndex) {
-                    return taskData; // Use the full task data
-                  }
-                  return task;
-                }
-              ),
-            };
-            const columnsCopy = [...columns];
-            columnsCopy[getStatusColumnIndex] = updatedStatusColumn;
-            
-            updateBoard({
-              boardId: activeBoard.id,
-              boardData: { columns: columnsCopy }
-            });
-            closeModal();
-          } else {
-            // Find the column with the name in the task status and append the edited task
-            const getStatusColumn = columns?.find(
-              (column: { name: string }) => column.name === status
-            );
-            // delete task from previous column
-            const getPrevStatusColumn = columns?.find(
-              (column: { name: string }) => column.name === initialTaskColumn
-            );
-            const getPrevStatusColumnIndex = columns?.findIndex(
-              (column: { name: string }) => column.name === initialTaskColumn
-            );
-            //update the previous column of the task
-            const updatedPrevStatusColumn = {
-              ...getPrevStatusColumn,
-              tasks: (getPrevStatusColumn?.tasks || []).filter(
-                (_task: any, index: number) => index !== currentTaskIndex
-              ),
-            };
-            // update the new column of the task
-            const updatedStatusColumn = {
-              ...getStatusColumn,
-              tasks: [...(getStatusColumn?.tasks || []), taskData as any], // Use full task data
-            };
-            const columnsCopy = [...columns];
-            columnsCopy[getStatusColumnIndex] = updatedStatusColumn as any;
-            columnsCopy[getPrevStatusColumnIndex] = updatedPrevStatusColumn as any;
-            
-            updateBoard({
-              boardId: activeBoard.id,
-              boardData: { columns: columnsCopy }
-            });
-            closeModal();
-          }
-        }
-      }
+    if (title && status && doesStatusExists && taskData) {
+      updateTask({ taskId: taskData.id, taskData: { ...(taskData as unknown as Partial<ITask>), status } })
+        .unwrap()
+        .then(closeModal)
+        .catch((err) => alert(typeof err === "string" ? err : "Couldn't save the task"));
     }
   };
 
@@ -382,9 +316,19 @@ export default function AddOrEditTaskModal() {
             <div className="space-y-6">
           {/* Title Field */}
           <div>
-            <label htmlFor="title" className="text-sm font-medium text-gray-700">
-              Title *
-            </label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="title" className="text-sm font-medium text-gray-700">
+                Title *
+              </label>
+              <AiSuggestButton
+                subject="task"
+                text={[taskData?.title, taskData?.description?.replace(/<[^>]+>/g, " ")].filter(Boolean).join("\n")}
+                onApply={(d) => {
+                  if (!taskData) return;
+                  setTaskData({ ...taskData, title: d.title || taskData.title, description: d.description || taskData.description });
+                }}
+              />
+            </div>
             <div className="pt-1">
               <input
                 id="title"
@@ -401,23 +345,54 @@ export default function AddOrEditTaskModal() {
             )}
           </div>
 
-          {/* Task Type */}
-          <div>
-            <label htmlFor="taskType" className="text-sm font-medium text-gray-700">Type</label>
-            <select
-              id="taskType"
-              className="border border-gray-300 w-full p-3 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              value={taskData?.type || 'task'}
-              onChange={(e) => {
-                if (taskData) setTaskData({ ...taskData, type: e.target.value as 'task' | 'trip', updatedAt: new Date().toISOString() });
-              }}
-            >
-              <option value="task">Task</option>
-              <option value="trip">✈️ Trip</option>
-            </select>
+          {/* Area, kind and priority */}
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label htmlFor="taskArea" className="text-sm font-medium text-gray-700">Area</label>
+              <select
+                id="taskArea"
+                className="border border-gray-300 w-full p-3 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                value={taskData?.area || 'personal'}
+                onChange={(e) => taskData && setTaskData({ ...taskData, area: e.target.value as 'work' | 'personal' })}
+              >
+                <option value="work">💼 Work</option>
+                <option value="personal">🏡 Personal</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="taskKind" className="text-sm font-medium text-gray-700">Kind</label>
+              <select
+                id="taskKind"
+                className="border border-gray-300 w-full p-3 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                value={taskData?.kind || 'task'}
+                onChange={(e) => {
+                  const kind = e.target.value as 'task' | 'learning' | 'trip';
+                  if (taskData) setTaskData({ ...taskData, kind, type: kind === 'trip' ? 'trip' : 'task' });
+                }}
+              >
+                <option value="task">Task</option>
+                <option value="learning">📚 Learning</option>
+                <option value="trip">✈️ Trip</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="taskPriority" className="text-sm font-medium text-gray-700">Priority</label>
+              <select
+                id="taskPriority"
+                className="border border-gray-300 w-full p-3 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                value={taskData?.priority || ''}
+                onChange={(e) => taskData && setTaskData({ ...taskData, priority: (e.target.value || undefined) as ITaskData['priority'] })}
+              >
+                <option value="">None</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </div>
           </div>
 
-          {taskData?.type === 'trip' && (
+          {(taskData?.kind === 'trip' || taskData?.type === 'trip') && (
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium text-gray-700">Location</label>
@@ -490,6 +465,21 @@ export default function AddOrEditTaskModal() {
 
             {/* Right Column - Meta (tags, status, notes, created, time, assign) */}
             <div className="space-y-6">
+              <div>
+                <label htmlFor="taskGoal" className="text-sm font-medium text-gray-700">Goal</label>
+                <select
+                  id="taskGoal"
+                  className="mt-1 border border-gray-300 w-full p-3 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  value={taskData?.goalId || ""}
+                  onChange={(e) => taskData && setTaskData({ ...taskData, goalId: e.target.value || null })}
+                >
+                  <option value="">No goal</option>
+                  {goals.map((g) => (
+                    <option key={g.id} value={g.id}>{g.icon ? `${g.icon} ` : ""}{g.title}</option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-gray-500">Finishing this task counts toward the goal.</p>
+              </div>
               {/* Tags Field */}
               <div>
                 <label className="text-sm font-medium text-gray-700">
@@ -499,6 +489,7 @@ export default function AddOrEditTaskModal() {
                   <div className="flex flex-wrap gap-2">
                     {tags.map((tag) => {
                       const isSelected = taskData?.tags.includes(tag.id) || false;
+                      const label = `${tag.icon ? `${tag.icon} ` : ""}${tag.name}`;
                       return (
                         <button
                           key={tag.id}
@@ -511,7 +502,7 @@ export default function AddOrEditTaskModal() {
                           }`}
                           style={isSelected ? { backgroundColor: tag.color } : {}}
                         >
-                          {tag.name}
+                          {label}
                         </button>
                       );
                     })}

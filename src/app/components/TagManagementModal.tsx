@@ -5,6 +5,8 @@ import { useAppSelector, useAppDispatch } from "@/redux/hooks";
 import { closeTagManagementModal } from "@/redux/features/appSlice";
 import { FaTimes, FaEdit, FaTrash, FaPlus, FaSave, FaTimes as FaCancel } from "react-icons/fa";
 import type { ITag } from "@/redux/services/apiSlice";
+import IconPicker from "./hub/IconPicker";
+import AiSuggestButton from "./hub/AiSuggestButton";
 
 interface TagManagementModalProps {
   isOpen: boolean;
@@ -23,7 +25,8 @@ export default function TagManagementModal({ isOpen }: TagManagementModalProps) 
   const [formData, setFormData] = useState({
     name: "",
     color: "#3B82F6", // Default blue color
-    description: ""
+    description: "",
+    icon: "",
   });
 
   // Reset form when modal opens/closes
@@ -31,7 +34,7 @@ export default function TagManagementModal({ isOpen }: TagManagementModalProps) 
     if (!isOpen) {
       setIsCreating(false);
       setEditingTag(null);
-      setFormData({ name: "", color: "#3B82F6", description: "" });
+      setFormData({ name: "", color: "#3B82F6", description: "", icon: "" });
     }
   }, [isOpen]);
 
@@ -52,11 +55,12 @@ export default function TagManagementModal({ isOpen }: TagManagementModalProps) 
       await createTag({
         name: formData.name.trim(),
         color: formData.color,
-        description: formData.description.trim()
+        description: formData.description.trim(),
+        icon: formData.icon || undefined,
       }).unwrap();
       
       setIsCreating(false);
-      setFormData({ name: "", color: "#3B82F6", description: "" });
+      setFormData({ name: "", color: "#3B82F6", description: "", icon: "" });
     } catch (error) {
       console.error("Error creating tag:", error);
     }
@@ -72,12 +76,13 @@ export default function TagManagementModal({ isOpen }: TagManagementModalProps) 
         tagData: {
           name: formData.name.trim(),
           color: formData.color,
-          description: formData.description.trim()
+          description: formData.description.trim(),
+          icon: formData.icon || undefined,
         }
       }).unwrap();
       
       setEditingTag(null);
-      setFormData({ name: "", color: "#3B82F6", description: "" });
+      setFormData({ name: "", color: "#3B82F6", description: "", icon: "" });
     } catch (error) {
       console.error("Error updating tag:", error);
     }
@@ -100,7 +105,8 @@ export default function TagManagementModal({ isOpen }: TagManagementModalProps) 
     setFormData({
       name: tag.name,
       color: tag.color,
-      description: tag.description || ""
+      description: tag.description || "",
+      icon: tag.icon || "",
     });
     setIsCreating(false);
   };
@@ -108,13 +114,13 @@ export default function TagManagementModal({ isOpen }: TagManagementModalProps) 
   const cancelEditing = () => {
     setEditingTag(null);
     setIsCreating(false);
-    setFormData({ name: "", color: "#3B82F6", description: "" });
+    setFormData({ name: "", color: "#3B82F6", description: "", icon: "" });
   };
 
   const startCreating = () => {
     setIsCreating(true);
     setEditingTag(null);
-    setFormData({ name: "", color: "#3B82F6", description: "" });
+    setFormData({ name: "", color: "#3B82F6", description: "", icon: "" });
   };
 
   if (!isOpen) return null;
@@ -154,9 +160,16 @@ export default function TagManagementModal({ isOpen }: TagManagementModalProps) 
             
             <form onSubmit={editingTag ? handleEditTag : handleCreateTag} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Tag Name *
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Tag Name *
+                  </label>
+                  <AiSuggestButton
+                    subject="tag"
+                    text={[formData.name, formData.description].filter(Boolean).join("\n")}
+                    onApply={(d) => setFormData((prev) => ({ ...prev, name: d.title || prev.name, description: d.description || prev.description, icon: d.icon || prev.icon }))}
+                  />
+                </div>
                 <input
                   type="text"
                   name="name"
@@ -169,6 +182,10 @@ export default function TagManagementModal({ isOpen }: TagManagementModalProps) 
               </div>
 
               <div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Icon</label>
+                  <IconPicker value={formData.icon} onChange={(icon) => setFormData((prev) => ({ ...prev, icon }))} />
+                </div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Color
                 </label>
@@ -254,7 +271,7 @@ export default function TagManagementModal({ isOpen }: TagManagementModalProps) 
                         className="w-4 h-4 rounded-full"
                         style={{ backgroundColor: tag.color }}
                       ></div>
-                      <h4 className="font-semibold text-gray-800">{tag.name}</h4>
+                      <h4 className="font-semibold text-gray-800">{tag.icon ? `${tag.icon} ` : ""}{tag.name}</h4>
                     </div>
                     <div className="flex space-x-2">
                       <button

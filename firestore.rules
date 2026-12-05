@@ -1,0 +1,30 @@
+rules_version = '2';
+
+// SHARED RULES for Firebase project `sumithprojects`.
+// Used by BOTH Invoice Creator (C:\Dropbox\code\React\incoice_creator_app) and
+// Daybreak Hub (C:\code\react\daybreak-hub). Whichever repo deploys last wins,
+// so keep this file identical in both repos.
+//
+// Each app stores data under users/{uid}/<collection>:
+//   Invoice Creator: companies, invoices, expenseClaims
+//   Daybreak Hub:    boards, tasks, okrs, tags, categories, trips, settings,
+//                    activities, timeEntries, focusSessions, habits, habitLogs, dailyLogs
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowedEmail() {
+      return request.auth.token.email in ['sumithpd@gmail.com']
+        && request.auth.token.email_verified == true;
+    }
+
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == userId
+        && allowedEmail();
+    }
+
+    // Default deny. Server-only (Admin SDK) collections live here, e.g. mcpAccessTokens.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -57,7 +57,7 @@ export default function TasksView({ mode }: { mode: "list" | "grid" }) {
             </div>
             <p className="font-semibold text-gray-900">{r.task.title}</p>
             <div className="flex flex-wrap gap-1">{tagChips(r.task.tags)}</div>
-            {r.task.dueDate && <p className="text-xs text-gray-500">📅 {formatDate(r.task.dueDate)}</p>}
+            {r.task.dueDate && <p className="text-xs text-gray-500">📅 {formatDate(r.task.dueDate ?? undefined)}</p>}
             <p className="mt-auto font-mono text-[10px] text-gray-400">{r.task.id}</p>
           </button>
         ))}
@@ -85,8 +85,8 @@ export default function TasksView({ mode }: { mode: "list" | "grid" }) {
             <tr key={r.task.id} onClick={() => openEdit(r)} className="cursor-pointer border-b border-gray-100 hover:bg-gray-50">
               <td className="p-3 font-medium text-gray-900">{r.task.title}</td>
               <td className="p-3 text-gray-600">{r.columnName}</td>
-              <td className="p-3">{r.task.type === "trip" ? "✈️ Trip" : "Task"}</td>
-              <td className="p-3 text-gray-600">{formatDate(r.task.dueDate)}</td>
+              <td className="p-3">{r.task.kind === "trip" || r.task.type === "trip" ? "✈️ Trip" : r.task.kind === "learning" ? "📚 Learning" : "Task"} · {r.task.area === "work" ? "Work" : "Personal"}</td>
+              <td className="p-3 text-gray-600">{formatDate(r.task.dueDate ?? undefined)}</td>
               <td className="p-3"><div className="flex flex-wrap gap-1">{tagChips(r.task.tags)}</div></td>
               <td className="p-3 font-mono text-[11px] text-gray-400">{r.task.id}</td>
             </tr>

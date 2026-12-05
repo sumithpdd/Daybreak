@@ -47,8 +47,8 @@ function SortableTask({
   const cloneTask = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!boardId) return;
-    const { id, createdAt, updatedAt, ...rest } = task;
-    void id; void createdAt; void updatedAt;
+    const { id, createdAt, updatedAt, completedDate, ...rest } = task;
+    void id; void createdAt; void updatedAt; void completedDate;
     await addTask({ boardId, columnId, taskData: { ...rest, title: `Copy of ${task.title}` } });
   };
   const {
@@ -123,14 +123,26 @@ function SortableTask({
         }));
       }}
     >
-      {/* Trip badge */}
-      {task.type === 'trip' && (
-        <div className="mb-2">
+      {/* Area / kind / priority badges */}
+      <div className="mb-2 flex flex-wrap gap-1">
+        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${task.area === 'work' ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700'}`}>
+          {task.area === 'work' ? '💼 Work' : '🏡 Personal'}
+        </span>
+        {task.kind === 'learning' && (
+          <span className="inline-flex items-center rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">📚 Learning</span>
+        )}
+        {(task.kind === 'trip' || task.type === 'trip') && (
           <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-blue-700">
             ✈️ Trip{task.location ? ` · ${task.location}` : ''}
           </span>
-        </div>
-      )}
+        )}
+        {task.priority && (task.priority === 'high' || task.priority === 'urgent') && (
+          <span className="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">{task.priority === 'urgent' ? '‼ Urgent' : '! High'}</span>
+        )}
+        {task.source && task.source !== 'app' && (
+          <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-500" title="Added from">{task.source === 'mcp' ? '🤖 via MCP' : task.source === 'chat' ? '✨ via chat' : '🔌 via API'}</span>
+        )}
+      </div>
 
       {/* Tags */}
       {taskTags.length > 0 && (

@@ -3,6 +3,7 @@ import { Providers } from "@/redux/provider";
 import { AuthProvider } from "./components/AuthProvider";
 import { Montserrat, Plus_Jakarta_Sans } from "next/font/google";
 import ServiceWorkerRegister from "./components/morning/ServiceWorkerRegister";
+import ChatPanel from "./components/hub/ChatPanel";
 import './globals.css'
 
 const montserrat = Montserrat({
@@ -19,8 +20,8 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'Daybreak',
-  description: 'A morning start page plus a full Kanban and OKR workspace, grounded in your day.',
+  title: 'Daybreak Hub',
+  description: 'Personal hub: morning page, tasks, OKRs, habits, focus timer and time tracking.',
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -49,6 +50,7 @@ export default function RootLayout({
         <AuthProvider>
           <Providers>
             {children}
+            <ChatPanel />
           </Providers>
         </AuthProvider>
         <ServiceWorkerRegister />

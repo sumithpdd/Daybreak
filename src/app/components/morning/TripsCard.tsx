@@ -74,7 +74,7 @@ export default function TripsCard() {
               </div>
               <p className="mt-1 font-semibold text-text-primary">{trip.title}</p>
               {(trip.startDate || trip.dueDate) && (
-                <p className="text-sm text-accent-light">{formatRange(trip.startDate, trip.dueDate)}</p>
+                <p className="text-sm text-accent-light">{formatRange(trip.startDate ?? undefined, trip.dueDate ?? undefined)}</p>
               )}
             </li>
           ))}

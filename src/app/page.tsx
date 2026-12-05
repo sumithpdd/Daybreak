@@ -7,6 +7,18 @@ export default function Home() {
       <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-5 py-8 sm:px-8 sm:py-12">
         <nav className="mb-6 flex items-center justify-end gap-2">
           <Link
+            href="/review"
+            className="rounded-full border border-border bg-surface/70 px-4 py-1.5 text-sm font-semibold text-text-primary transition hover:border-accent/60"
+          >
+            Review
+          </Link>
+          <Link
+            href="/goals"
+            className="rounded-full border border-border bg-surface/70 px-4 py-1.5 text-sm font-semibold text-text-primary transition hover:border-accent/60"
+          >
+            Goals
+          </Link>
+          <Link
             href="/board"
             className="rounded-full border border-border bg-surface/70 px-4 py-1.5 text-sm font-semibold text-text-primary transition hover:border-accent/60"
           >

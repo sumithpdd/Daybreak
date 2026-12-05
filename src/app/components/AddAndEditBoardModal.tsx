@@ -16,6 +16,9 @@ import {
   useFetchUsersQuery,
 } from "@/redux/services/apiSlice";
 import { useSession } from '@/lib/session';
+import { quarterKey, quarterLabel, quarterOptions } from "@/domain/rules";
+import { todayKey } from "@/lib/hub/helpers";
+import AiSuggestButton from "./hub/AiSuggestButton";
 
 import { FaTimes } from "react-icons/fa";
 
@@ -23,6 +26,8 @@ import { FaTimes } from "react-icons/fa";
 interface IBoardData {
   id: string,
   name: string;
+  area?: "work" | "personal";
+  quarter?: string | null;
   columns: {
     id: string;
     name: string;
@@ -88,7 +93,7 @@ const { data: session } = useSession();
   if (boards) {
 
     if (isVariantAdd) {
-      setBoardData(addBoardData);
+      setBoardData({ ...addBoardData, id: id(), quarter: quarterKey(todayKey()) });
       setOwnersInput("");
       setMembersInput("");
       setOwnersSet(new Set());
@@ -212,6 +217,8 @@ const handleAddNewBoardToDb = (e: React.FormEvent<HTMLButtonElement>) => {
       createBoard({
         name: boardData.name,
         description: "",
+        area: boardData.area || "personal",
+        quarter: boardData.quarter || null,
         columns: boardData.columns as any,
         owners,
         members,
@@ -252,6 +259,8 @@ const handleEditBoardToDb = (e: React.FormEvent<HTMLButtonElement>) => {
           boardId: activeBoard.id,
           boardData: {
             name: boardData.name,
+            area: boardData.area || "personal",
+            quarter: boardData.quarter || null,
             columns: boardData.columns as any,
             owners,
             members,
@@ -291,9 +300,16 @@ return (
 
           <div className="py-6">
             <div>
-              <label htmlFor="boardName" className="text-sm">
-                Board Name
-              </label>
+              <div className="flex items-center justify-between">
+                <label htmlFor="boardName" className="text-sm">
+                  Board Name
+                </label>
+                <AiSuggestButton
+                  subject="board"
+                  text={boardData.name}
+                  onApply={(d) => d.title && setBoardData({ ...boardData, name: d.title })}
+                />
+              </div>
               <div className="pt-2">
                 <input
                   id="boardName"
@@ -315,11 +331,43 @@ return (
               )}
             </div>
 
+            <div className="mt-4">
+              <label htmlFor="boardQuarter" className="text-sm">Quarter</label>
+              <select
+                id="boardQuarter"
+                className="mt-2 w-full rounded border border-stone-200 p-2 text-sm"
+                value={boardData.quarter || ""}
+                onChange={(e) => setBoardData({ ...boardData, quarter: e.target.value || null })}
+              >
+                <option value="">Ongoing</option>
+                {(boardData.quarter && !quarterOptions(todayKey()).includes(boardData.quarter) ? [boardData.quarter, ...quarterOptions(todayKey())] : quarterOptions(todayKey())).map((q) => (
+                  <option key={q} value={q}>{quarterLabel(q)}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Area */}
+            <div className="mt-4">
+              <label htmlFor="boardArea" className="text-sm">Area (default for new tasks)</label>
+              <div className="pt-2 flex gap-2">
+                {(["work", "personal"] as const).map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    onClick={() => setBoardData({ ...boardData, area: a })}
+                    className={`rounded-full px-4 py-1.5 text-sm font-medium ${(boardData.area || "personal") === a ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-700"}`}
+                  >
+                    {a === "work" ? "💼 Work" : "🏡 Personal"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Sharing */}
             <div className="mt-6">
               <p className="text-sm font-bold">Sharing</p>
               <p className="text-xs text-gray-500">
-                Boards are personal by default. Add owners (can edit) or members (can view) by email to share.
+                Boards are private by default. Share by email: owners can edit the board and its tasks, members can view. People also need to be on HUB_ALLOWED_EMAILS to sign in.
               </p>
             </div>
 

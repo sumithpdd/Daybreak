@@ -21,7 +21,7 @@ import {
 import { auth, googleProvider } from "./firebase";
 
 export type Session = {
-  user: { email: string; name?: string | null; image?: string | null };
+  user: { id: string; email: string; name?: string | null; image?: string | null };
 } | null;
 
 export type SessionStatus = "authenticated" | "loading" | "unauthenticated";
@@ -29,7 +29,7 @@ export type SessionStatus = "authenticated" | "loading" | "unauthenticated";
 function toSession(user: User | null): Session {
   if (!user?.email) return null;
   return {
-    user: { email: user.email, name: user.displayName, image: user.photoURL },
+    user: { id: user.uid, email: user.email, name: user.displayName, image: user.photoURL },
   };
 }
 

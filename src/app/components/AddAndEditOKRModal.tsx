@@ -167,7 +167,7 @@ export default function AddAndEditOKRModal() {
           ownerId: "", // Will be set by the API
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
-        } as Omit<IOKR, "id" | "createdAt" | "updatedAt">).unwrap();
+        } as Partial<IOKR>).unwrap();
       }
       closeModal();
     } catch (error) {

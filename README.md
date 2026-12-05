@@ -1,98 +1,83 @@
 <p align="center">
-  <img src="public/logo.svg" alt="Daybreak" width="280" />
+  <img src="public/logo.svg" alt="Daybreak Hub" width="280" />
 </p>
 
-# Daybreak
+# Daybreak Hub
 
-**Live:** https://novo-daybreak.vercel.app
+A personal productivity hub: morning page, Kanban boards and OKRs (from
+Daybreak), learning paths, habits, a focus timer, Timeular-style time tracking,
+a daily log and a Gemini assistant. Everything goes through one API, so you can
+also add and manage tasks from Claude, Cursor or ChatGPT.
 
-A morning start page that grounds your workday, plus a full Kanban and OKR
-workspace behind it. Open it first thing for your date, top three priorities,
-a focus quote, and quick launch buttons, then move into your boards and
-objectives when you are ready to work.
-
-A personal morning and work dashboard to streamline the start of the day and
-manage the work that follows.
-
-## Routes
-
-- `/` Morning dashboard: live date, top three priorities, focus quote
-  ("Vision without execution is hallucination"), and launch buttons for Gmail,
-  Slack, and Google Sheets.
-- `/board` Kanban boards: drag-and-drop tasks across columns, with tags,
-  assignments, due dates, time tracking, checklists, and rich-text descriptions.
-- `/okrs` OKR management: objectives and key results with progress tracking,
-  categories, statuses, and a list or Kanban view.
-- `/calendar` month grid of tasks by due date.
-- `/profile` manage your profile (name, bio, location, skills, links).
-
-Multi-tenant: each user signs in with Google and only sees their own boards,
-OKRs, and tasks. Boards can be shared with co-owners or members by email.
+Single user today, multi-user ready: boards are shared by email (owners edit,
+members view).
 
 ## Features
 
-- Morning dashboard with local-first priorities (localStorage) and offline PWA
-- Kanban board with drag-and-drop (`@dnd-kit`), multiple boards and columns
-- OKR tracking with key results, progress bars, and status badges
-- Tasks linked to OKRs and key results, with checklists and time tracking
-- Rich-text task descriptions (Lexical), sanitised with DOMPurify
-- Real-time Firestore data with Redux Toolkit + RTK Query
-- Google sign-in via Firebase Authentication
-- Responsive, mobile-friendly Tailwind CSS UI
-- Full TypeScript
+| Route | What it does |
+|---|---|
+| `/` | Morning page: priorities, quote, launch buttons, today's tasks, timer, habits, Gemini quick add |
+| `/review` | Why open tasks are stuck, duplicate titles, related tasks, and how habits are going |
+| `/goals` | Measurable goals. Progress is how many linked tasks are done. Learning goals and outcome goals |
+| `/board` | Kanban with drag and drop; tasks have an **area** (Work or Personal) and a **kind** (Task, Learning or Trip) |
+| `/learning` | Learning paths: goal, ordered steps (learning tasks), resource links, progress |
+| `/okrs`, `/calendar` | OKRs and tasks by due date |
+| `/time` | Activity buttons like Timeular faces, start/stop, manual entries, week totals, EARLY sync |
+| `/focus` | Pomodoro timer linked to a task; blocks count as tracked time |
+| `/habits` | Daily and weekly habits, streaks |
+| `/log` | Daily log: completed tasks, time, habits, notes, mood, Gemini summary |
+| `/mcp` | Create tokens and set up Claude, Cursor and ChatGPT |
+| ✨ | Chat panel on every page: Gemini with the same tools as MCP |
 
-## Tech stack
+## Architecture in one paragraph
 
-Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, Redux Toolkit +
-RTK Query, Firebase (Auth + Firestore), `@dnd-kit`, Lexical, Montserrat.
+React UI → RTK Query → `/api/v1` (one endpoint registry, which also generates the
+OpenAPI spec) → services (business logic and access checks) → Firestore through
+the Admin SDK. The MCP server (`/api/mcp`) and the Gemini chat use one shared
+tool catalog that calls the same services. Zod schemas in `src/domain` are the
+single source of truth for types and validation. The browser never touches
+Firestore. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Getting started
+## Run it
 
 ```bash
 npm install
-cp .env.local.example .env.local   # paste your Firebase web config
-npm run dev
+cp .env.local.example .env.local   # fill in
+npm run dev                        # http://localhost:3000
+npm run test:api                   # end-to-end API, sharing, MCP tests (no credentials)
 ```
 
-Then open http://localhost:3000. In the Firebase console enable Google sign-in
-(Authentication > Sign-in method) and create a Firestore database. Deploy the
-rules in `firestore.prod.rules`.
+| Variable | Where |
+|---|---|
+| `NEXT_PUBLIC_FIREBASE_*` | sumithprojects → Project settings → Your apps (used for sign-in only) |
+| `FIREBASE_ADMIN_*` | Project settings → Service accounts → Generate new private key (server only) |
+| `HUB_ALLOWED_EMAILS` | Google accounts allowed to sign in and use the API |
+| `HUB_GEMINI_API_KEY`, `HUB_GEMINI_MODEL` | https://aistudio.google.com/apikey (server only) |
+| `EARLY_API_KEY`, `EARLY_API_SECRET` | EARLY (Timeular) → Settings → API (server only) |
+| `HUB_PUBLIC_URL`, `NEXT_PUBLIC_HUB_PUBLIC_URL` | Optional: the public site URL shown in the OpenAPI spec and on `/mcp` |
 
-## Authentication
+## Connect LLMs
 
-Daybreak uses Firebase Authentication (Google). A small compatibility layer in
-`src/lib/session.tsx` exposes the same `useSession` / `getSession` / `signIn` /
-`signOut` API the original code used, so the data layer stays simple. Your
-email is the owner key for boards and OKRs.
+See [docs/MCP.md](docs/MCP.md). In short: create a `hubmcp_` token on `/mcp`,
+add `https://<site>/api/mcp` as a remote MCP server in Claude or Cursor, or
+import `/api/v1/openapi.json?profile=gpt` as a Custom GPT Action in ChatGPT.
 
-## Seeding your data
+## Moving Daybreak's data across
 
-`data-migration/` contains scripts to seed OKRs and tasks. They use the
-Firebase Admin SDK and require a service account key, which is a secret and is
-git-ignored. See `data-migration/README-COMPREHENSIVE-SEED.md`.
+Run this **before** your first sign-in to the hub (otherwise you also get empty
+Work and Personal boards). It's a dry run unless you add `--write`, and it never
+changes Daybreak.
 
-```bash
-# Windows PowerShell
-$env:GOOGLE_APPLICATION_CREDENTIALS="C:\path\to\serviceAccountKey.json"
-node data-migration/seed-okrs-with-tasks.js you@example.com
+```powershell
+node data-migration/migrate-to-sumithprojects.mjs `
+  --email you@example.com `
+  --source-key "C:\path\to\daybreak-da1a1-firebase-adminsdk.json" `
+  --target-key "C:\path\to\sumithprojects-firebase-serviceaccounts.json"
+# check the board → area list, adjust with --work-boards "Work,Sitecore", then add --write
 ```
 
-Note: the seed script clears existing OKRs for that user before reseeding.
+## Firestore rules
 
-## Security
-
-- Never commit `.env.local` or any `serviceAccountKey*.json`. Both are
-  git-ignored. Only `.env.local.example` (empty placeholders) is tracked.
-- Firestore is locked down by `firestore.prod.rules`: users only read and write
-  their own OKRs, and only board owners can write their boards.
-
-## Documentation
-
-Deep-dive docs are in `docs/`, including `ARCHITECTURE.md`, `DATA_MODEL.md`,
-`AUTHENTICATION.md`, `CRUD_OPERATIONS.md`, `DRAG_AND_DROP.md`, the OKR guides,
-and `JUNIOR_DEVELOPER_GUIDE.md` for a friendly onboarding overview.
-
-## Color scheme (morning page)
-
-Deep navy base (#070b14), bright azure accent (#2d9cef), light-blue highlight
-(#5cb8ff), textured background, bold Montserrat typography.
+Shared with Invoice Creator: clients may only use `users/{uid}/**` (Invoice
+Creator); everything under `apps/hub/**` is server-only. Keep `firestore.rules`
+identical in both repos.

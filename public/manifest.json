@@ -1,6 +1,6 @@
 {
-  "name": "Daybreak",
-  "short_name": "Daybreak",
+  "name": "Daybreak Hub",
+  "short_name": "Daybreak Hub",
   "description": "A morning start page plus a full Kanban and OKR workspace, grounded in your day.",
   "start_url": "/",
   "display": "standalone",

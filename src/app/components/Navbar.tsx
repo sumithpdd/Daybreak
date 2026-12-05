@@ -34,7 +34,7 @@ export default function Navbar() {
     <nav className="bg-white border flex h-20 shrink-0">
       <div className="flex-none w-[18.75rem] border-r-2 flex items-center gap-2 pl-[2.12rem]">
         <SunMark className="h-8 w-8" />
-        <p className="font-bold text-2xl">Daybreak</p>
+        <p className="font-bold text-2xl">Daybreak Hub</p>
       </div>
 
       <div className="flex-1 flex items-center justify-between px-6">
@@ -45,6 +45,22 @@ export default function Navbar() {
               className="px-4 py-2 rounded-lg font-medium transition bg-gray-100 text-gray-700 hover:bg-gray-200"
             >
               🌅 Morning
+            </button>
+            <button
+              onClick={() => router.push('/review')}
+              className={`px-4 py-2 rounded-lg font-medium transition ${
+                pathname === '/review' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Review
+            </button>
+            <button
+              onClick={() => router.push('/goals')}
+              className={`px-4 py-2 rounded-lg font-medium transition ${
+                pathname === '/goals' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              🎯 Goals
             </button>
             <button
               onClick={() => router.push('/board')}
@@ -70,6 +86,24 @@ export default function Navbar() {
             >
               📅 Calendar
             </button>
+            {[
+              { href: '/learning', label: '📚 Learning' },
+              { href: '/time', label: '⏱️ Time' },
+              { href: '/focus', label: '🍅 Focus' },
+              { href: '/habits', label: '🔥 Habits' },
+              { href: '/log', label: '📓 Log' },
+              { href: '/mcp', label: '🔌 Connect' },
+            ].map((l) => (
+              <button
+                key={l.href}
+                onClick={() => router.push(l.href)}
+                className={`px-4 py-2 rounded-lg font-medium transition ${
+                  pathname === l.href ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                {l.label}
+              </button>
+            ))}
           </div>
 
           {isBoardPage && (

@@ -11,7 +11,7 @@ getCurrentBoardName,
 } from "@/redux/features/appSlice";
 import {
   useFetchBoardsQuery,
-  useUpdateBoardMutation,
+  useDeleteTaskMutation,
   useDeleteBoardMutation,
 } from "@/redux/services/apiSlice";
 import { useSession } from '@/lib/session';
@@ -27,7 +27,7 @@ export default function DeleteBoardAndTaskModal() {
   const taskIndex = useAppSelector(getDeleteBoardAndTaskModalIndex);
   const taskStatus = useAppSelector(getDeleteBoardAndTaskModalStatus);
   let { data: boards } = useFetchBoardsQuery();
-  const [updateBoard, { isLoading }] = useUpdateBoardMutation();
+  const [deleteTask, { isLoading }] = useDeleteTaskMutation();
   const [deleteBoard] = useDeleteBoardMutation();
   const { data: session } = useSession();
 
@@ -43,7 +43,7 @@ export default function DeleteBoardAndTaskModal() {
           );
           if (boardToDelete) {
             const email = session?.user?.email;
-            const canDelete = email && (boardToDelete.ownerId === email || (boardToDelete.owners || []).includes(email));
+            const canDelete = email && boardToDelete.role === "owner";
             if (!canDelete) {
               return;
             }
@@ -60,21 +60,14 @@ export default function DeleteBoardAndTaskModal() {
           );
           
           if (activeBoard) {
-            const updatedColumns = activeBoard.columns.map((column: any) => {
-              if (column.name === taskStatus) {
-                const updatedTasks = column.tasks.filter(
-                  (_: any, index: number) => index !== taskIndex
-                );
-                return { ...column, tasks: updatedTasks };
-              }
-              return column;
-            });
-            
-            updateBoard({
-              boardId: activeBoard.id,
-              boardData: { columns: updatedColumns as any }
-            });
-            closeModal();
+            const column = activeBoard.columns.find((c) => c.name === taskStatus);
+            const task = column?.tasks.find((t) => t.title === taskTitle) || column?.tasks[taskIndex];
+            if (task) {
+              deleteTask(task.id)
+                .unwrap()
+                .then(closeModal)
+                .catch((err) => alert(typeof err === "string" ? err : "Couldn't delete the task"));
+            }
           }
         }
       }
@@ -102,7 +95,7 @@ export default function DeleteBoardAndTaskModal() {
                 if (modalVariant !== 'Delete this board?') return 'bg-red-500';
                 const active = boards?.find((b: any) => b.name === currentBoardName);
                 const email = session?.user?.email;
-                const canDelete = active && email && (active.ownerId === email || (active.owners || []).includes(email));
+                const canDelete = active && email && active.role === "owner";
                 return canDelete ? 'bg-red-500' : 'bg-stone-300 cursor-not-allowed';
               })()}`}
             >

@@ -9,6 +9,7 @@ import AuthBar from "./AuthBar";
 import Logo from "./Logo";
 import TripsCard from "./TripsCard";
 import TodayTasksCard from "./TodayTasksCard";
+import HubTodayCard from "./HubTodayCard";
 
 export default function Dashboard() {
   const [online, setOnline] = useState(true);
@@ -36,6 +37,8 @@ export default function Dashboard() {
       </header>
 
       <Quote text="Vision without execution is hallucination" />
+
+      <HubTodayCard />
 
       <TodayTasksCard />
 

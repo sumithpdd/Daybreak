@@ -1,7 +1,9 @@
 "use client";
 
+// Morning priorities. Saved to your profile through the hub API, with a
+// localStorage copy so the page still shows them offline.
+
 import { useEffect, useRef, useState } from "react";
-import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import {
   DUMMY_PRIORITIES,
   loadLocal,
@@ -9,52 +11,38 @@ import {
   saveLocal,
   type Priority,
 } from "@/lib/priorities";
-import { db } from "@/lib/firebase";
-import { useAuth } from "@/lib/useAuth";
+import { useSession } from "@/lib/session";
+import { useGetCurrentUserQuery, useUpdatePrioritiesMutation } from "@/redux/services/apiSlice";
 
 export default function Priorities() {
-  const { user } = useAuth();
+  const { data: session } = useSession();
+  const { data: me } = useGetCurrentUserQuery(undefined, { skip: !session });
+  const [savePriorities] = useUpdatePrioritiesMutation();
   const [items, setItems] = useState<Priority[]>(DUMMY_PRIORITIES);
   const [draft, setDraft] = useState("");
   const hydrated = useRef(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load from localStorage on first mount.
   useEffect(() => {
     setItems(loadLocal());
     hydrated.current = true;
   }, []);
 
-  // Persist locally on every change (after hydration).
   useEffect(() => {
     if (hydrated.current) saveLocal(items);
   }, [items]);
 
-  // When signed in with Firebase configured, subscribe to the cloud copy.
+  // Server copy wins once loaded (if it has any).
   useEffect(() => {
-    if (!db || !user) return;
-    const ref = doc(db, "users", user.uid);
-    const unsub = onSnapshot(ref, (snap) => {
-      const data = snap.data();
-      if (data && Array.isArray(data.priorities)) {
-        setItems(data.priorities as Priority[]);
-      }
-    });
-    return () => unsub();
-  }, [user]);
-
-  const persistCloud = (next: Priority[]) => {
-    if (!db || !user) return;
-    // Include email so the write satisfies the tightened user-doc rules.
-    void setDoc(
-      doc(db, "users", user.uid),
-      { email: user.email, priorities: next },
-      { merge: true }
-    );
-  };
+    if (me?.priorities?.length) setItems(me.priorities);
+  }, [me]);
 
   const update = (next: Priority[]) => {
     setItems(next);
-    persistCloud(next);
+    if (!session) return;
+    // Debounce typing so we don't send a request per keystroke.
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => void savePriorities(next), 600);
   };
 
   const toggle = (id: string) =>
