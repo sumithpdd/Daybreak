@@ -36,7 +36,11 @@ OpenAPI spec) → services (business logic and access checks) → Firestore thro
 the Admin SDK. The MCP server (`/api/mcp`) and the Gemini chat use one shared
 tool catalog that calls the same services. Zod schemas in `src/domain` are the
 single source of truth for types and validation. The browser never touches
-Firestore. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Firestore.
+
+Start with the [junior developer guide](docs/JUNIOR_GUIDE.md). The one-page
+map is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Collections and links are
+[docs/DATABASE.md](docs/DATABASE.md). LLM setup is [docs/MCP.md](docs/MCP.md).
 
 ## Run it
 

@@ -5,6 +5,9 @@ the hub API, and only the server touches Firestore. The same server code backs
 the web app, the REST API, the MCP server (Claude, Cursor, ChatGPT) and the
 in-app Gemini chat.
 
+New to the code? Read [JUNIOR_GUIDE.md](JUNIOR_GUIDE.md) first. Collections,
+owners, and links are in [DATABASE.md](DATABASE.md).
+
 ```
 Browser (React)                     LLM apps                   Scripts / ChatGPT Actions
   RTK Query hooks                   Claude, Cursor, ChatGPT    curl, Custom GPT

@@ -1,6 +1,7 @@
 # Daybreak Hub: guide for Claude Code
 
-Read `docs/ARCHITECTURE.md` first. README has features, env vars and setup.
+Read `docs/JUNIOR_GUIDE.md` first, then `docs/ARCHITECTURE.md` and
+`docs/DATABASE.md`. README has features, env vars and setup.
 
 ## Commands
 
