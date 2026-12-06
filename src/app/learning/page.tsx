@@ -4,6 +4,8 @@ import { useState } from "react";
 import HubPage, { Card } from "../components/hub/HubPage";
 import {
   useFetchLearningPathsQuery,
+  useFetchGoalsQuery,
+  useFetchOKRsQuery,
   useCreateLearningPathMutation,
   useUpdateLearningPathMutation,
   useDeleteLearningPathMutation,
@@ -90,6 +92,8 @@ export default function LearningPage() {
 }
 
 function PathCard({ path }: { path: ILearningPath }) {
+  const { data: goals = [] } = useFetchGoalsQuery();
+  const { data: okrs = [] } = useFetchOKRsQuery();
   const [addStep] = useAddLearningStepMutation();
   const [updatePath] = useUpdateLearningPathMutation();
   const [deletePath] = useDeleteLearningPathMutation();
@@ -97,6 +101,9 @@ function PathCard({ path }: { path: ILearningPath }) {
   const [step, setStep] = useState("");
   const [resTitle, setResTitle] = useState("");
   const [resUrl, setResUrl] = useState("");
+  const goalById = new Map(goals.map((g) => [g.id, g]));
+  const okrById = new Map(okrs.map((o) => [o.id, o]));
+  const linkedGoals = path.steps.map((s) => s.goalId).filter((id): id is string => !!id).filter((id, i, all) => all.indexOf(id) === i).map((id) => goalById.get(id)).filter((g) => !!g);
 
   const addOne = () => {
     if (!step.trim()) return;
@@ -134,6 +141,20 @@ function PathCard({ path }: { path: ILearningPath }) {
           {path.targetDate && <span className="text-gray-400"> · by {path.targetDate}</span>}
         </p>
       )}
+      {path.description && <p className="mb-3 whitespace-pre-wrap text-sm text-gray-600">{path.description}</p>}
+      {linkedGoals.length > 0 && (
+        <div className="mb-4">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">Goals</p>
+          <ul className="space-y-1 text-sm text-gray-700">
+            {linkedGoals.map((g) => (
+              <li key={g.id}>
+                {g.icon ? `${g.icon} ` : ""}{g.title}
+                <span className="text-gray-400"> · {g.kind} · {g.area}{g.quarter ? ` · ${g.quarter}` : ""}{g.targetDate ? ` · by ${g.targetDate}` : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="mb-4">
         <div className="mb-1 flex justify-between text-xs text-gray-500">
           <span>{path.progress.done} of {path.progress.total} done</span>
@@ -145,22 +166,37 @@ function PathCard({ path }: { path: ILearningPath }) {
       </div>
 
       <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">Steps</p>
-      <ol className="mb-3 space-y-1 text-sm">
+      <ol className="mb-3 space-y-3 text-sm">
         {path.steps.map((s, i) => {
           const done = isTaskDone(s);
+          const goal = s.goalId ? goalById.get(s.goalId) : undefined;
+          const okr = s.okrId ? okrById.get(s.okrId) : undefined;
           return (
-            <li key={s.id} className="flex items-center gap-2">
+            <li key={s.id} className="flex items-start gap-2">
               <button
                 onClick={() => !done && completeTask(s.id)}
                 disabled={done}
-                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs ${done ? "border-violet-500 bg-violet-500 text-white" : "border-gray-300 hover:border-violet-400"}`}
+                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs ${done ? "border-violet-500 bg-violet-500 text-white" : "border-gray-300 hover:border-violet-400"}`}
                 title={done ? "Done (move it back on the board to reopen)" : "Mark done"}
               >
                 {done ? "✓" : ""}
               </button>
-              <span className={`flex-1 ${done ? "text-gray-400 line-through" : "text-gray-800"}`}>{i + 1}. {s.title}</span>
-              {s.resourceUrl && <a href={s.resourceUrl} target="_blank" rel="noreferrer" className="text-xs text-blue-500 hover:underline">link</a>}
-              {s.dueDate && <span className="text-xs text-gray-400">{s.dueDate.slice(5, 10)}</span>}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className={done ? "text-gray-400 line-through" : "text-gray-800"}>{i + 1}. {s.title}</span>
+                  {s.stage && <span className="rounded bg-violet-50 px-1.5 py-0.5 text-xs text-violet-700">{s.stage}</span>}
+                  {s.resourceUrl && <a href={s.resourceUrl} target="_blank" rel="noreferrer" className="text-xs text-blue-500 hover:underline">link</a>}
+                  {s.dueDate && <span className="text-xs text-gray-400">{s.dueDate.slice(0, 10)}</span>}
+                </div>
+                {(goal || okr) && (
+                  <p className="text-xs text-gray-500">
+                    {goal && <span>Goal: {goal.title}</span>}
+                    {goal && okr && <span> · </span>}
+                    {okr && <span>OKR: {okr.objective}</span>}
+                  </p>
+                )}
+                {s.notes && <p className="whitespace-pre-wrap text-xs text-gray-500">{s.notes}</p>}
+              </div>
             </li>
           );
         })}

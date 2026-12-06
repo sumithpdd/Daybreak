@@ -82,6 +82,8 @@ export interface Task extends Timestamps {
   /** Why this task is not moving, in the owner's words. */
   stallNote?: string;
   resourceUrl?: string | null;
+  /** Short stage name, used by learning steps. */
+  stage?: string;
   location?: string;
   bookingRef?: string;
   type?: "task" | "trip"; // legacy Daybreak field, mirrors kind === "trip"

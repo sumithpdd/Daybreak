@@ -181,6 +181,15 @@ test("learning paths: Learning board, steps, progress", async () => {
 
   const renamed = await patch(`/learning-paths/${pathId}`, { title: "SitecoreAI cert" });
   assert.equal(renamed.body.data.resources.length, 1, "patch keeps resources");
+
+  const staged = await post(`/learning-paths/${pathId}/steps`, { title: "Closeout", stage: "December closeout", notes: "still open" });
+  assert.equal(staged.status, 201, JSON.stringify(staged.body));
+  assert.equal(staged.body.data.stage, "December closeout");
+  const again = (await get(`/learning-paths/${pathId}`)).body.data;
+  assert.deepEqual(again.steps.map((s: { title: string }) => s.title), ["Module 1", "Module 2", "Closeout"]);
+  assert.equal(again.steps[0].stage, undefined);
+  assert.equal(again.steps[2].stage, "December closeout");
+  assert.equal((await del(`/tasks/${staged.body.data.id}`)).status, 200);
 });
 
 test("time: timer start/stop, one running at a time, minutes added to task", async () => {
@@ -196,8 +205,9 @@ test("time: timer start/stop, one running at a time, minutes added to task", asy
   const acts = (await get("/activities")).body.data.map((x: any) => x.name).sort();
   assert.deepEqual(acts, ["Deep work", "Meetings"]);
 
-  const start = new Date(Date.now() - 90 * 60000).toISOString();
-  const end = new Date(Date.now() - 30 * 60000).toISOString();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const start = `${today}T15:00:00.000Z`;
+  const end = `${today}T16:00:00.000Z`;
   const manual = await post("/time-entries", { start, end, taskId, note: "Deck polish" });
   assert.equal(manual.status, 201, JSON.stringify(manual.body));
   assert.equal(manual.body.data.durationMin, 60);

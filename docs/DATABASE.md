@@ -89,8 +89,9 @@ means that task finishes the goal. Several means all of them must be done.
 Ticks on a checklist do not finish the task or the goal.
 
 A learning path has `boardId`. Its steps are ordinary tasks with
-`learningPathId` and `pathOrder`. Deleting a path clears the link and leaves
-the tasks.
+`learningPathId` and `pathOrder`. A step can also set `stage` (a short name),
+`goalId`, and `okrId`. Older steps without those fields still render. Deleting
+a path clears the link and leaves the tasks.
 
 Habit logs use a fixed id: `{uid}_{habitId}_{date}`. Daily logs use
 `{uid}_{date}`. Writing the same day again replaces that document instead of

@@ -96,6 +96,7 @@ export const TaskFields = z.object({
   relatedIds: z.array(id).max(30).optional().describe("Other task ids that belong with this one"),
   stallNote: z.string().max(500).optional().describe("Why this task is not moving"),
   resourceUrl: z.url().optional().nullable(),
+  stage: z.string().trim().max(80).optional().describe("Short stage name on a learning step"),
   location: z.string().max(300).optional(),
   bookingRef: z.string().max(100).optional(),
 });
@@ -162,6 +163,10 @@ export const LearningStepInput = z.object({
   resourceUrl: z.url().optional(),
   dueDate: isoDate.optional(),
   timeEstimate: z.number().min(0).optional(),
+  stage: z.string().trim().max(80).optional(),
+  goalId: id.optional().nullable(),
+  okrId: id.optional().nullable(),
+  keyResultId: id.optional().nullable(),
 });
 
 // ── OKRs, tags, categories, trips (owner-scoped, from Daybreak) ──────────────

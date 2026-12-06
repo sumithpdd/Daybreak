@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { useFetchBoardsQuery, useMoveTaskMutation, useFetchUsersQuery, useFetchTagsQuery, useCreateBoardMutation, useGetCurrentUserQuery, useAddTaskMutation } from "@/redux/services/apiSlice";
 import { useAppSelector, useAppDispatch } from "@/redux/hooks";
 import { getCurrentBoardName, openAddAndEditBoardModal, openAddAndEditTaskModal, openDeleteBoardAndTaskModal, setCurrentBoardName } from "@/redux/features/appSlice";
-import { useSession } from '@/lib/session';
+import { signIn, useSession } from '@/lib/session';
 import { MdEdit, MdDelete, MdContentCopy } from "react-icons/md";
 import {
   DndContext,
@@ -688,12 +688,13 @@ export default function BoardTasks() {
         <div className="text-center">
           <h2 className="text-2xl font-bold text-gray-800 mb-4">Welcome to My Kanban</h2>
           <p className="text-gray-600 mb-6">Please sign in to access your boards</p>
-          <a 
-            href="/api/auth/signin" 
+          <button
+            type="button"
+            onClick={() => signIn()}
             className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg font-medium"
           >
             Sign In
-          </a>
+          </button>
         </div>
       </div>
     );
