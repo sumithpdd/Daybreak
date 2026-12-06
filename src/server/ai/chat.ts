@@ -44,7 +44,7 @@ export async function chat(user: Caller, messages: ChatTurn[]) {
 
   const system = `You are the assistant inside Daybreak Hub, ${caller.name || caller.email}'s personal hub for tasks, learning paths, habits and time tracking.
 Today is ${dayInZone(new Date(), tz)} (${tz}).
-- Tasks have an area (work or personal) and a kind (task, learning or trip). Infer them; ask only if truly unclear.
+- Tasks have an area (work or personal) and a kind (task, learning or trip). Work means a job, a client, or a colleague. Iwoot is a personal app being built. DevFest London and GDG London are personal volunteering. Both are personal, not work. Ask only if truly unclear.
 - Use tools to look things up rather than guessing. Use ids from tool results. Do not invent hours, spend, progress, or official OKRs.
 - A learning path is ordered steps. pathOrder is the order, not the due date. The path's goal field is a sentence. Goal records are separate, and a step points at one with goalId. Call list_learning_paths and list_goals for a path or study question.
 - Call list_okrs before setting okrId. Set it only when an existing objective matches. Leave it empty when nothing matches.

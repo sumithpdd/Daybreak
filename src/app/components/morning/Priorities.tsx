@@ -69,7 +69,7 @@ export default function Priorities() {
   return (
     <section className="h-full rounded-3xl border border-border bg-surface/70 p-6 shadow-card backdrop-blur-sm sm:p-7">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold tracking-tight">Top priorities</h2>
+        <h2 className="text-xl font-bold tracking-tight">Today&apos;s focus</h2>
         <button
           onClick={reset}
           className="text-xs font-semibold uppercase tracking-wider text-text-muted transition hover:text-accent-light"

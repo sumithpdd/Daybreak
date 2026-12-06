@@ -243,7 +243,7 @@ export const hubTools: HubTool[] = [
     name: "create_task",
     title: "Create a task",
     description:
-      "Create a task. Always set area: work (job, clients, colleagues) or personal. kind: task (default), learning (study, courses, certifications) or trip. Board defaults to your board for that area; give boardId or status (column name) to choose. Dates YYYY-MM-DD.",
+      "Create a task. Always set area: work (job, clients, colleagues) or personal. Iwoot and DevFest London / GDG London volunteering are personal, not work. kind: task (default), learning (study, courses, certifications) or trip. Board defaults to your board for that area; give boardId or status (column name) to choose. Dates YYYY-MM-DD.",
     scope: "write",
     input: S.TaskCreate,
     run: async (c, i) => brief(await boards.createTask(c, i)),

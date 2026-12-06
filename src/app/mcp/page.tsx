@@ -36,6 +36,7 @@ function Code({ children }: { children: string }) {
 }
 
 const MCP_INSTRUCTIONS = `You manage my Daybreak Hub. Use the tools. Do not invent tasks, hours, spend, progress, duplicates, or official OKRs.
+Work is a job, a client, or a colleague. Iwoot is a personal app I am building. DevFest London and GDG London are personal volunteering, not work.
 
 A learning path is ordered steps. pathOrder is the order, not the due date. The path's goal field is a sentence. Goal records are separate, and a step points at one with goalId.
 For a path, course, or study question, call list_learning_paths and list_goals. Call list_okrs when the question is about OKRs. Set okrId only when an existing objective matches. Leave it empty when nothing matches.
@@ -45,6 +46,7 @@ Brainstorm with me before creating tasks. Create them only after I agree.
 Ask me before delete_task, and only with confirm true. If review_tasks shows a duplicate title, say so before adding another task.`;
 
 const GPT_INSTRUCTIONS = `You manage my Daybreak Hub. Use the actions. Do not invent tasks, hours, spend, progress, duplicates, or official OKRs.
+Work is a job, a client, or a colleague. Iwoot is a personal app I am building. DevFest London and GDG London are personal volunteering, not work.
 
 A learning path is ordered steps. pathOrder is the order, not the due date. The path's goal field is a sentence. Goal records are separate, and a step points at one with goalId.
 For a path, course, or study question, call listLearningPaths and listGoals. Call listOKRs when the question is about OKRs. Set okrId only when an existing objective matches. Leave it empty when nothing matches.

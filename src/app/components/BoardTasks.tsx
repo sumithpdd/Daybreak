@@ -735,7 +735,7 @@ export default function BoardTasks({ showOlder = false }: { showOlder?: boolean 
                 ))}
               </select>
             </div>
-            <div className="flex flex-col gap-6 md:flex-row md:gap-0 md:space-x-6">
+            <div className="flex flex-col items-start gap-6 md:flex-row md:gap-0 md:space-x-6">
                 {columns.map((column) => (
                   <DroppableColumn
                     key={column.id}
@@ -753,7 +753,7 @@ export default function BoardTasks({ showOlder = false }: { showOlder?: boolean 
                     onClick={() =>
                       dispatch(openAddAndEditBoardModal("Edit Board"))
                     }
-                    className="mt-4 flex w-full shrink-0 items-center justify-center rounded-md bg-white md:mt-12 md:w-[17.5rem]"
+                    className="mt-8 flex h-24 w-full shrink-0 cursor-pointer items-center justify-center self-start rounded-md bg-white md:w-[17.5rem]"
                   >
                   <p className="cursor-pointer font-bold text-black text-2xl">
                     + New Column

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import DateHeader from "./DateHeader";
-import Quote from "./Quote";
 import Priorities from "./Priorities";
 import LaunchButtons from "./LaunchButtons";
 import AuthBar from "./AuthBar";
@@ -35,8 +34,6 @@ export default function Dashboard() {
         </div>
         <AuthBar online={online} />
       </header>
-
-      <Quote text="Vision without execution is hallucination" />
 
       <HubTodayCard />
 
