@@ -125,6 +125,10 @@ token is shown once at creation and is not stored.
 `source` on a task says where it was created: `app`, `chat`, `mcp`, `api`,
 `early`, or `import`.
 
+The board, list, and grid hide a task when its due date is more than 45 days
+before today. The record stays. "Older tasks" on the board shows them again.
+Tasks with no due date stay on the board. Home rows link to `/board?task=<id>`.
+
 ## Queries stay simple on purpose
 
 Firestore queries in this app use only:

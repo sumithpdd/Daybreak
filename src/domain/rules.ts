@@ -36,6 +36,15 @@ export function isTaskDone(task: Pick<Task, "completedDate" | "status">): boolea
   return !!task.completedDate || s.includes("done") || s.includes("complete");
 }
 
+/** Days before today after which a task leaves the board. The record stays. */
+export const BOARD_STALE_DAYS = 45;
+
+/** A task is too old for the board when its due date is more than 45 days ago. Tasks with no due date stay. */
+export function isStaleForBoard(task: { dueDate?: string | null }, today: string): boolean {
+  const due = (task.dueDate || "").slice(0, 10);
+  return !!due && due < addDays(today, -BOARD_STALE_DAYS);
+}
+
 /**
  * Move a task to `columnId` at `position`. Returns the tasks whose order or
  * column changed (including the moved task), with new values applied.

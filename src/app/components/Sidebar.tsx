@@ -36,7 +36,7 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="w-[18.75rem] flex-none dark:bg-dark-grey h-full py-6 pr-6">
+    <aside className="hidden h-full w-[18.75rem] flex-none py-6 pr-6 dark:bg-dark-grey md:block">
       {boards && (
         <>
           {/* Display the number of boards available in the data */}

@@ -336,8 +336,11 @@ test("review: duplicates, related tasks and why a task is open", async () => {
 });
 
 test("goals are measured by linked tasks, boards have a quarter, tags can have an icon", async () => {
-  const { quarterKey, goalProgress } = await import("@/domain/rules");
+  const { quarterKey, goalProgress, isStaleForBoard } = await import("@/domain/rules");
   assert.equal(quarterKey("2026-12-05"), "2026-Q4");
+  assert.equal(isStaleForBoard({ dueDate: "2026-06-15" }, "2026-12-06"), true);
+  assert.equal(isStaleForBoard({ dueDate: "2026-12-05" }, "2026-12-06"), false);
+  assert.equal(isStaleForBoard({}, "2026-12-06"), false);
   assert.equal(goalProgress([{ status: "Done", completedDate: "2026-12-01" }, { status: "To Do" }]).percent, 50);
 
   const board = await post("/boards", { name: "Q4 delivery", area: "work", quarter: "2026-Q4" });

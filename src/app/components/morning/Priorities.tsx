@@ -11,12 +11,16 @@ import {
   saveLocal,
   type Priority,
 } from "@/lib/priorities";
+import Link from "next/link";
 import { useSession } from "@/lib/session";
-import { useGetCurrentUserQuery, useUpdatePrioritiesMutation } from "@/redux/services/apiSlice";
+import { useFetchBoardsQuery, useGetCurrentUserQuery, useUpdatePrioritiesMutation, type ITask } from "@/redux/services/apiSlice";
+import { taskBlurb } from "./TodayTasksCard";
 
 export default function Priorities() {
   const { data: session } = useSession();
   const { data: me } = useGetCurrentUserQuery(undefined, { skip: !session });
+  const { data: boards = [] } = useFetchBoardsQuery(undefined, { skip: !session });
+  const tasks = boards.flatMap((b) => (b.columns || []).flatMap((c) => (c.tasks || []).map((t) => ({ ...t, boardName: b.name }))));
   const [savePriorities] = useUpdatePrioritiesMutation();
   const [items, setItems] = useState<Priority[]>(DUMMY_PRIORITIES);
   const [draft, setDraft] = useState("");
@@ -78,12 +82,12 @@ export default function Priorities() {
         {items.map((p) => (
           <li
             key={p.id}
-            className="group flex items-center gap-3 rounded-xl border border-border/70 bg-surface-2/60 px-3 py-2.5 transition hover:border-accent/50"
+            className="group flex items-start gap-3 rounded-xl border border-border/70 bg-surface-2/60 px-3 py-2.5 transition hover:border-accent/50"
           >
             <button
               onClick={() => toggle(p.id)}
               aria-label={p.done ? "Mark not done" : "Mark done"}
-              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
+              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
                 p.done
                   ? "border-accent bg-accent text-white"
                   : "border-border bg-transparent"
@@ -95,17 +99,20 @@ export default function Priorities() {
                 </svg>
               )}
             </button>
-            <input
-              value={p.text}
-              onChange={(e) => edit(p.id, e.target.value)}
-              className={`w-full bg-transparent text-sm font-medium outline-none sm:text-base ${
-                p.done ? "text-text-muted line-through" : "text-text-primary"
-              }`}
-            />
+            <div className="min-w-0 flex-1">
+              <input
+                value={p.text}
+                onChange={(e) => edit(p.id, e.target.value)}
+                className={`w-full bg-transparent text-sm font-medium outline-none sm:text-base ${
+                  p.done ? "text-text-muted line-through" : "text-text-primary"
+                }`}
+              />
+              <PriorityDetail text={p.text} tasks={tasks} />
+            </div>
             <button
               onClick={() => remove(p.id)}
               aria-label="Remove priority"
-              className="shrink-0 text-text-muted opacity-0 transition hover:text-accent-light group-hover:opacity-100"
+              className="mt-1 shrink-0 text-text-muted opacity-0 transition hover:text-accent-light group-hover:opacity-100"
             >
               <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor">
                 <path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -131,5 +138,43 @@ export default function Priorities() {
         </button>
       </div>
     </section>
+  );
+}
+
+const PRIORITY_STOP = new Set(["finish", "work", "tasks", "from", "with", "this", "that", "your", "site"]);
+
+function relatedTask(text: string, tasks: (ITask & { boardName: string })[]) {
+  const words = text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !PRIORITY_STOP.has(w));
+  let best: (typeof tasks)[number] | null = null;
+  let score = 0;
+  for (const task of tasks) {
+    const title = (task.title || "").toLowerCase();
+    const hits = words.filter((w) => title.includes(w)).length;
+    if (hits > score) {
+      score = hits;
+      best = task;
+    }
+  }
+  return best && score >= 1 ? best : null;
+}
+
+function shortDue(d?: string | null) {
+  const day = (d || "").slice(0, 10);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return "";
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+function PriorityDetail({ text, tasks }: { text: string; tasks: (ITask & { boardName: string })[] }) {
+  const task = relatedTask(text, tasks);
+  if (!task) return null;
+  const blurb = taskBlurb(task);
+  const due = shortDue(task.dueDate);
+  if (!blurb && !due) return null;
+  return (
+    <Link href={`/board?task=${task.id}`} className="mt-0.5 block text-xs leading-relaxed text-text-muted hover:text-accent-light">
+      {due ? `Due ${due}${task.boardName ? ` · ${task.boardName}` : ""}. ` : ""}
+      {blurb}
+    </Link>
   );
 }

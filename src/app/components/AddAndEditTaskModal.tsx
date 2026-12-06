@@ -155,7 +155,7 @@ export default function AddOrEditTaskModal() {
         }
       }
     }
-  }, [boards, modalVariant]);
+  }, [boards, modalVariant, currentBoardTitle, currentTaskTitle]);
 
   // Effect to clear error messages after a certain time
   useEffect(() => {

@@ -22,6 +22,8 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import type { ITask, IColumn, IBoard, IUser, ITag } from "@/redux/services/apiSlice";
 import DOMPurify from 'isomorphic-dompurify';
+import { isStaleForBoard } from "@/domain/rules";
+import { todayKey } from "@/lib/hub/helpers";
 
 // Sortable Task Component
 function SortableTask({
@@ -322,13 +324,18 @@ function DroppableColumn({
   users,
   tags,
   boardId,
+  showOlder,
+  today,
 }: {
   column: IColumn;
   users: IUser[];
   tags: ITag[];
   boardId: string;
+  showOlder: boolean;
+  today: string;
 }) {
-  const { id, name, tasks } = column;
+  const { id, name } = column;
+  const tasks = (column.tasks || []).filter((task) => showOlder || !isStaleForBoard(task, today));
   const { isOver, setNodeRef } = useDroppable({
     id: id,
   });
@@ -336,7 +343,7 @@ function DroppableColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`w-[17.5rem] shrink-0 min-h-[200px] ${
+      className={`min-h-[200px] w-full md:w-[17.5rem] md:shrink-0 ${
         isOver ? 'bg-blue-50 border-2 border-blue-300 border-dashed' : ''
       }`}
     >
@@ -391,7 +398,7 @@ function DroppableColumn({
   );
 }
 
-export default function BoardTasks() {
+export default function BoardTasks({ showOlder = false }: { showOlder?: boolean }) {
   // Get session to check authentication
   const { data: session, status } = useSession();
   
@@ -701,7 +708,7 @@ export default function BoardTasks() {
   }
 
   return (
-    <div className="overflow-x-auto overflow-y-auto w-full p-6 bg-stone-200">
+    <div className="w-full overflow-x-auto overflow-y-auto bg-stone-200 p-3 md:p-6">
       {/* If data has not been fetched successfully, display a loading state, else display the column of tasks */}
       {isLoading ? (
         <p className="text-3xl w-full text-center font-bold">
@@ -716,7 +723,19 @@ export default function BoardTasks() {
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
             >
-            <div className="flex space-x-6">
+            <div className="mb-4 md:hidden">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-600">Board</label>
+              <select
+                value={currentBoard?.name || activeBoard}
+                onChange={(e) => dispatch(setCurrentBoardName(e.target.value))}
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+              >
+                {(boards || []).map((board) => (
+                  <option key={board.id} value={board.name}>{board.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-6 md:flex-row md:gap-0 md:space-x-6">
                 {columns.map((column) => (
                   <DroppableColumn
                     key={column.id}
@@ -724,6 +743,8 @@ export default function BoardTasks() {
                     users={users}
                     tags={tags}
                     boardId={currentBoard?.id || ''}
+                    showOlder={showOlder}
+                    today={todayKey()}
                   />
                 ))}
               {/* If the number of columns of tasks is less than 7, display an option to add more columns */}
@@ -732,7 +753,7 @@ export default function BoardTasks() {
                     onClick={() =>
                       dispatch(openAddAndEditBoardModal("Edit Board"))
                     }
-                    className="rounded-md bg-white w-[17.5rem] mt-12 shrink-0 flex justify-center items-center"
+                    className="mt-4 flex w-full shrink-0 items-center justify-center rounded-md bg-white md:mt-12 md:w-[17.5rem]"
                   >
                   <p className="cursor-pointer font-bold text-black text-2xl">
                     + New Column
@@ -761,7 +782,7 @@ export default function BoardTasks() {
                   onClick={() =>
                     dispatch(openAddAndEditBoardModal("Edit Board"))
                   }
-                  className="rounded-md bg-white w-[17.5rem] mt-12 shrink-0 flex justify-center items-center"
+                  className="mt-4 flex min-h-24 w-full shrink-0 items-center justify-center rounded-md bg-white md:mt-12 md:w-[17.5rem]"
                 >
                   <p className="cursor-pointer font-bold text-black text-2xl">
                     + New Column

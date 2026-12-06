@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useFetchBoardsQuery, type ITask } from "@/redux/services/apiSlice";
 import { useSession } from "@/lib/session";
+import { addDays, todayKey } from "@/lib/hub/helpers";
 
 type FlatTask = ITask & { boardName: string; columnName: string };
 
@@ -13,27 +14,40 @@ function isDone(t: FlatTask): boolean {
 }
 
 function fmt(d?: string) {
-  if (!d) return "";
-  try {
-    return new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  } catch {
-    return d;
-  }
+  const day = (d || "").slice(0, 10);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return "";
+  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/** First sentence of the task note, so the home row says what the task is for. */
+export function taskBlurb(t: { notes?: string; stallNote?: string; description?: string }): string {
+  const raw = (t.notes || t.stallNote || t.description || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  if (!raw) return "";
+  const sentence = raw.split(/(?<=\.)\s/)[0];
+  return sentence.length > 160 ? `${sentence.slice(0, 157)}…` : sentence;
 }
 
 function TaskRow({ t, accent }: { t: FlatTask; accent?: "red" }) {
+  const blurb = taskBlurb(t);
   return (
-    <li className="flex items-center gap-2 rounded-lg border border-border/70 bg-surface-2/50 px-3 py-2 text-sm">
-      <span className="truncate text-text-primary">
-        {t.type === "trip" ? "✈️ " : ""}
-        {t.title}
-      </span>
-      <span className="ml-auto shrink-0 text-xs text-text-muted">{t.boardName}</span>
-      {t.dueDate && (
-        <span className={`shrink-0 text-xs ${accent === "red" ? "text-red-400" : "text-accent-light"}`}>
-          {fmt(t.dueDate)}
+    <li>
+      <Link href={`/board?task=${t.id}`} className="block rounded-lg border border-border/70 bg-surface-2/50 px-3 py-2 text-sm transition hover:border-accent/60">
+      <div className="flex items-center gap-2">
+        <span className="truncate text-text-primary">
+          {t.type === "trip" ? "✈️ " : ""}
+          {t.title}
         </span>
-      )}
+        <span className="ml-auto shrink-0 text-xs text-text-muted">{t.boardName}</span>
+        {t.dueDate && (
+          <span className={`shrink-0 text-xs ${accent === "red" ? "text-red-400" : "text-accent-light"}`}>
+            {fmt(t.dueDate)}
+          </span>
+        )}
+      </div>
+      {blurb && <p className="mt-1 text-xs leading-relaxed text-text-muted">{blurb}</p>}
+      </Link>
     </li>
   );
 }
@@ -42,8 +56,9 @@ export default function TodayTasksCard() {
   const { data: session } = useSession();
   const { data: boards = [], isLoading } = useFetchBoardsQuery();
 
-  const { today, overdue, incompleteCount } = useMemo(() => {
-    const todayKey = new Date().toISOString().slice(0, 10);
+  const { today, soon, overdue, incompleteCount } = useMemo(() => {
+    const day = todayKey();
+    const horizon = addDays(day, 7);
     const all: FlatTask[] = [];
     for (const b of boards) {
       for (const c of b.columns || []) {
@@ -53,13 +68,11 @@ export default function TodayTasksCard() {
       }
     }
     const open = all.filter((t) => !isDone(t));
-    const today = open
-      .filter((t) => (t.dueDate || "").slice(0, 10) === todayKey)
-      .sort((a, b) => (a.title || "").localeCompare(b.title || ""));
-    const overdue = open
-      .filter((t) => t.dueDate && t.dueDate.slice(0, 10) < todayKey)
-      .sort((a, b) => (a.dueDate || "").localeCompare(b.dueDate || ""));
-    return { today, overdue, incompleteCount: open.length };
+    const due = (t: FlatTask) => (t.dueDate || "").slice(0, 10);
+    const today = open.filter((t) => due(t) === day).sort((a, b) => (a.title || "").localeCompare(b.title || ""));
+    const soon = open.filter((t) => due(t) > day && due(t) <= horizon).sort((a, b) => due(a).localeCompare(due(b)));
+    const overdue = open.filter((t) => due(t) && due(t) < day).sort((a, b) => due(b).localeCompare(due(a)));
+    return { today, soon, overdue, incompleteCount: open.length };
   }, [boards]);
 
   return (
@@ -88,13 +101,24 @@ export default function TodayTasksCard() {
             )}
           </div>
 
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-accent-light">
+              Next 7 days ({soon.length})
+            </p>
+            {soon.length === 0 ? (
+              <p className="text-sm text-text-muted">Nothing due in the next 7 days.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">{soon.map((t) => <TaskRow key={t.id} t={t} />)}</ul>
+            )}
+          </div>
+
           {overdue.length > 0 && (
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-red-400">
                 Overdue ({overdue.length})
               </p>
               <ul className="flex flex-col gap-2">
-                {overdue.slice(0, 6).map((t) => <TaskRow key={t.id} t={t} accent="red" />)}
+                {overdue.map((t) => <TaskRow key={t.id} t={t} accent="red" />)}
               </ul>
             </div>
           )}

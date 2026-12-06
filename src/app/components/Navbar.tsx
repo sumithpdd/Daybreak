@@ -17,29 +17,28 @@ export default function Navbar() {
 
   const { data: boards } = useFetchBoardsQuery();
   const dispatch = useAppDispatch();
+  const currentBoardName = useAppSelector(getCurrentBoardName);
 
   useEffect(() => {
-    if (boards && boards.length > 0) {
+    if (boards && boards.length > 0 && !currentBoardName) {
       dispatch(setCurrentBoardName(boards[0].name));
     }
-  }, [boards, dispatch]);
-
-  const currentBoardName = useAppSelector(getCurrentBoardName);
+  }, [boards, currentBoardName, dispatch]);
 
   const isOKRPage = pathname === '/okrs';
   const isBoardPage = pathname?.startsWith('/board');
   const isCalendarPage = pathname === '/calendar';
 
   return (
-    <nav className="bg-white border flex h-20 shrink-0">
-      <div className="flex-none w-[18.75rem] border-r-2 flex items-center gap-2 pl-[2.12rem]">
+    <nav className="bg-white border flex h-16 shrink-0 md:h-20">
+      <div className="flex w-auto shrink-0 items-center gap-2 border-r-2 px-3 md:w-[18.75rem] md:pl-[2.12rem]">
         <SunMark className="h-8 w-8" />
-        <p className="font-bold text-2xl">Daybreak Hub</p>
+        <p className="text-lg font-bold md:text-2xl">Daybreak</p>
       </div>
 
-      <div className="flex-1 flex items-center justify-between px-6">
-        <div className="flex items-center space-x-6">
-          <div className="flex items-center space-x-2">
+      <div className="flex min-w-0 flex-1 items-center justify-between px-2 md:px-6">
+        <div className="flex min-w-0 items-center">
+          <div className="flex items-center gap-2 overflow-x-auto py-2 [&>button]:shrink-0">
             <button
               onClick={() => router.push('/')}
               className="px-4 py-2 rounded-lg font-medium transition bg-gray-100 text-gray-700 hover:bg-gray-200"
@@ -107,7 +106,7 @@ export default function Navbar() {
           </div>
 
           {isBoardPage && (
-            <p className="text-black text-2xl font-bold">{currentBoardName}</p>
+            <p className="hidden truncate text-lg font-bold text-black lg:block">{currentBoardName}</p>
           )}
         </div>
 
@@ -122,7 +121,7 @@ export default function Navbar() {
               <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-sm font-medium">
                 {session.user?.name?.charAt(0).toUpperCase() || 'U'}
               </div>
-              <div className="text-left">
+              <div className="hidden text-left sm:block">
                 <p className="text-sm font-medium text-gray-900">{session.user?.name}</p>
                 <p className="text-xs text-gray-500">{session.user?.email}</p>
               </div>
@@ -139,13 +138,13 @@ export default function Navbar() {
                 <button
                   type='button'
                   onClick={() => dispatch(openAddAndEditTaskModal({ variant: 'Add New Task' }))}
-                  className="bg-blue-500 text-white px-4 py-2 flex rounded-3xl items-center space-x-2">
-                  <p>+ Add New Task</p>
+                  className="flex items-center rounded-3xl bg-blue-500 px-3 py-2 text-white md:px-4">
+                  <p className="text-sm font-medium">+ Task</p>
                 </button>
                 <button
                   type='button'
                   onClick={() => dispatch(openTagManagementModal())}
-                  className="bg-green-500 text-white px-4 py-2 flex rounded-3xl items-center space-x-2">
+                  className="hidden items-center rounded-3xl bg-green-500 px-4 py-2 text-white md:flex">
                   <p>🏷️ Manage Tags</p>
                 </button>
               </>

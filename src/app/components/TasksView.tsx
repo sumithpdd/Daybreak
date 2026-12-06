@@ -3,6 +3,8 @@
 import { useFetchBoardsQuery, useFetchTagsQuery, type ITask } from "@/redux/services/apiSlice";
 import { useAppSelector, useAppDispatch } from "@/redux/hooks";
 import { getCurrentBoardName, openAddAndEditTaskModal } from "@/redux/features/appSlice";
+import { isStaleForBoard } from "@/domain/rules";
+import { todayKey } from "@/lib/hub/helpers";
 
 type Row = { task: ITask; columnName: string; index: number };
 
@@ -15,7 +17,7 @@ function formatDate(d?: string) {
   }
 }
 
-export default function TasksView({ mode }: { mode: "list" | "grid" }) {
+export default function TasksView({ mode, showOlder = false }: { mode: "list" | "grid"; showOlder?: boolean }) {
   const { data: boards = [] } = useFetchBoardsQuery();
   const { data: tags = [] } = useFetchTagsQuery();
   const currentBoardName = useAppSelector(getCurrentBoardName);
@@ -23,9 +25,13 @@ export default function TasksView({ mode }: { mode: "list" | "grid" }) {
 
   const board = boards.find((b) => b.name === currentBoardName) || boards[0];
 
+  const today = todayKey();
   const rows: Row[] = [];
   (board?.columns || []).forEach((col) =>
-    (col.tasks || []).forEach((task, index) => rows.push({ task, columnName: col.name, index }))
+    (col.tasks || []).forEach((task, index) => {
+      if (!showOlder && isStaleForBoard(task, today)) return;
+      rows.push({ task, columnName: col.name, index });
+    })
   );
 
   const openEdit = (r: Row) =>
