@@ -24,11 +24,12 @@ function crud(
   path: string,
   svc: { list: Function; get: Function; create: Function; update: Function; remove: Function },
   create: z.ZodTypeAny,
-  patch: z.ZodTypeAny
+  patch: z.ZodTypeAny,
+  gpt: { list?: boolean; listSummary?: string } = {}
 ): Endpoint[] {
   const name = tag.replace(/s$/, "");
   return [
-    ep({ id: `list${tag}`, method: "GET", path, scope: "read", tag, summary: `List ${tag.toLowerCase()}`, handler: ({ caller }) => svc.list(caller) }),
+    ep({ id: `list${tag}`, method: "GET", path, scope: "read", tag, gpt: gpt.list, summary: gpt.listSummary || `List ${tag.toLowerCase()}`, handler: ({ caller }) => svc.list(caller) }),
     ep({ id: `create${name}`, method: "POST", path, scope: "write", tag, summary: `Create a ${name.toLowerCase()}`, body: create, status: 201, handler: ({ caller, body }) => svc.create(caller, body) }),
     ep({ id: `get${name}`, method: "GET", path: `${path}/{id}`, scope: "read", tag, summary: `Get a ${name.toLowerCase()}`, handler: ({ caller, params }) => svc.get(caller, params.id) }),
     ep({ id: `update${name}`, method: "PATCH", path: `${path}/{id}`, scope: "write", tag, summary: `Update a ${name.toLowerCase()}`, body: patch, handler: ({ caller, params, body }) => svc.update(caller, params.id, body) }),
@@ -72,16 +73,16 @@ export const endpoints: Endpoint[] = [
   ep({ id: "deleteTaskImage", method: "DELETE", path: "/tasks/{id}/images/{imageId}", scope: "write", tag: "Tasks", summary: "Remove a task image", handler: ({ caller, params }) => images.removeTaskImage(caller, params.id, params.imageId) }),
 
   // ── Learning paths ──
-  ep({ id: "listLearningPaths", method: "GET", path: "/learning-paths", scope: "read", tag: "Learning", gpt: true, summary: "Learning paths with steps and progress", handler: ({ caller }) => learning.listPaths(caller) }),
+  ep({ id: "listLearningPaths", method: "GET", path: "/learning-paths", scope: "read", tag: "Learning", gpt: true, summary: "Learning paths with the goal sentence, target date, resources, and ordered steps (stage, notes, due date, goalId, okrId)", handler: ({ caller }) => learning.listPaths(caller) }),
   ep({ id: "createLearningPath", method: "POST", path: "/learning-paths", scope: "write", tag: "Learning", gpt: true, summary: "Create a learning path", body: S.LearningPathInput, status: 201, handler: ({ caller, body }) => learning.createPath(caller, body) }),
   ep({ id: "getLearningPath", method: "GET", path: "/learning-paths/{id}", scope: "read", tag: "Learning", summary: "A learning path with ordered steps", handler: ({ caller, params }) => learning.getPath(caller, params.id) }),
-  ep({ id: "updateLearningPath", method: "PATCH", path: "/learning-paths/{id}", scope: "write", tag: "Learning", summary: "Update a learning path (also resources and status)", body: S.LearningPathPatch.extend({ sharedWith: z.array(z.email()).optional() }), handler: ({ caller, params, body }) => learning.updatePath(caller, params.id, body) }),
+  ep({ id: "updateLearningPath", method: "PATCH", path: "/learning-paths/{id}", scope: "write", tag: "Learning", gpt: true, summary: "Update a learning path: goal sentence, description, target date, status, or resources. Steps are tasks; change those with updateTask.", body: S.LearningPathPatch.extend({ sharedWith: z.array(z.email()).optional() }), handler: ({ caller, params, body }) => learning.updatePath(caller, params.id, body) }),
   ep({ id: "deleteLearningPath", method: "DELETE", path: "/learning-paths/{id}", scope: "write", tag: "Learning", summary: "Delete a path (its steps stay as learning tasks)", handler: ({ caller, params }) => learning.deletePath(caller, params.id) }),
   ep({ id: "addLearningStep", method: "POST", path: "/learning-paths/{id}/steps", scope: "write", tag: "Learning", gpt: true, summary: "Add a step (a learning task) to a path", body: S.LearningStepInput, status: 201, handler: ({ caller, params, body }) => learning.addStep(caller, params.id, body) }),
   ep({ id: "addLearningResource", method: "POST", path: "/learning-paths/{id}/resources", scope: "write", tag: "Learning", summary: "Add a resource link to a path", body: z.object({ title: z.string().min(1).max(300), url: z.url().optional() }), status: 201, handler: ({ caller, params, body }) => learning.addResource(caller, params.id, body) }),
 
   // ── OKRs, tags, categories, trips ──
-  ...crud("OKRs", "/okrs", okrs, S.OkrInput, S.OkrPatch),
+  ...crud("OKRs", "/okrs", okrs, S.OkrInput, S.OkrPatch, { list: true, listSummary: "OKRs you already have: objective, status, and key result text. Link a task's okrId only when this text matches. Do not invent OKRs." }),
   ...crud("Tags", "/tags", tags, S.TagInput, S.TagPatch),
   ...crud("Categories", "/categories", categories, S.CategoryInput, S.CategoryPatch),
   ...crud("Trips", "/trips", trips, S.TripInput, S.TripPatch),

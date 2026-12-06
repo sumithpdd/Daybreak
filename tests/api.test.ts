@@ -275,6 +275,22 @@ test("MCP: tools list, create task, learning path, read-only scope", async () =>
   const lp = await tool(writeToken, "create_learning_path", { title: "Rust basics", steps: ["Install", "The book ch1"], resources: [{ title: "Book", url: "https://doc.rust-lang.org/book/" }] });
   assert.equal(lp.isError, false, JSON.stringify(lp.data));
   assert.equal(lp.data.steps.length, 2);
+  assert.equal(lp.data.steps[0].done, false);
+  assert.equal(lp.data.steps[0].pathOrder, 0);
+
+  const added = await tool(writeToken, "add_learning_step", { learningPathId: lp.data.id, title: "Ownership", stage: "Foundations", notes: "still open" });
+  assert.equal(added.isError, false, JSON.stringify(added.data));
+  assert.equal(added.data.stage, "Foundations");
+  assert.equal(added.data.done, false);
+
+  const renamed = await tool(writeToken, "update_learning_path", { learningPathId: lp.data.id, goal: "Read the book" });
+  assert.equal(renamed.isError, false, JSON.stringify(renamed.data));
+  assert.equal(renamed.data.goal, "Read the book");
+  assert.equal(renamed.data.steps.length, 3);
+
+  const okrList = await tool(writeToken, "list_okrs", {});
+  assert.equal(okrList.isError, false, JSON.stringify(okrList.data));
+  assert.ok(Array.isArray(okrList.data));
 
   const del1 = await tool(writeToken, "delete_task", { taskId: created.data.id });
   assert.equal(del1.isError, true, "delete needs confirm: true");
@@ -363,6 +379,9 @@ test("OpenAPI spec for ChatGPT", async () => {
   const ops = Object.values(spec.paths).flatMap((p: any) => Object.values(p)) as any[];
   assert.ok(ops.length >= 10 && ops.length <= 30, `gpt profile has ${ops.length} operations`);
   assert.ok(ops.some((o) => o.operationId === "createTask"));
+  assert.ok(ops.some((o) => o.operationId === "listOKRs"));
+  assert.ok(ops.some((o) => o.operationId === "updateLearningPath"));
+  assert.ok(ops.some((o) => o.operationId === "listLearningPaths"));
   const ids = ops.map((o) => o.operationId);
   assert.equal(new Set(ids).size, ids.length, "operationIds unique");
 });

@@ -35,28 +35,28 @@ function Code({ children }: { children: string }) {
   );
 }
 
-const MCP_INSTRUCTIONS = `You manage my Daybreak Hub. Use the tools. Do not invent tasks, progress, or duplicates.
+const MCP_INSTRUCTIONS = `You manage my Daybreak Hub. Use the tools. Do not invent tasks, hours, spend, progress, duplicates, or official OKRs.
 
-Start with review_tasks and list_goals.
-Tasks have an area (work or personal) and a kind (task, learning, or trip). Put goalId on a task when it belongs to a goal.
-A goal is achieved when every linked task is complete. One task is enough if it is the only task on that goal. Several tasks means all of them. When list_goals shows 100 percent, set the goal status to done with update_goal.
+A learning path is ordered steps. pathOrder is the order, not the due date. The path's goal field is a sentence. Goal records are separate, and a step points at one with goalId.
+For a path, course, or study question, call list_learning_paths and list_goals. Call list_okrs when the question is about OKRs. Set okrId only when an existing objective matches. Leave it empty when nothing matches.
+Do not mark a step done unless I say the evidence exists. complete_task closes a step. update_task changes a step (notes, due date, stage, goal, OKR). update_learning_path changes the path sentence, description, target date, status, or resources.
+A goal is achieved when every linked task is complete. When list_goals shows 100 percent, set the goal status to done with update_goal.
 Brainstorm with me before creating tasks. Create them only after I agree.
-Close a task with complete_task. Ask me before delete_task, and only with confirm true.
-If review_tasks shows a duplicate title, say so before adding another task.`;
+Ask me before delete_task, and only with confirm true. If review_tasks shows a duplicate title, say so before adding another task.`;
 
-const GPT_INSTRUCTIONS = `You manage my Daybreak Hub. Use the actions. Do not invent tasks, progress, or duplicates.
+const GPT_INSTRUCTIONS = `You manage my Daybreak Hub. Use the actions. Do not invent tasks, hours, spend, progress, duplicates, or official OKRs.
 
-Start with getReview and listGoals.
-Tasks have an area (work or personal) and a kind (task, learning, or trip). Set goalId when a task belongs to a goal.
-A goal is achieved when every linked task is complete. One task is enough if it is the only task on that goal. Several tasks means all of them. When listGoals shows 100 percent, call updateGoal with status done.
-Brainstorm with me before creating tasks. Create them only after I agree.
-Close a task with completeTask. Do not delete a task unless I ask.`;
+A learning path is ordered steps. pathOrder is the order, not the due date. The path's goal field is a sentence. Goal records are separate, and a step points at one with goalId.
+For a path, course, or study question, call listLearningPaths and listGoals. Call listOKRs when the question is about OKRs. Set okrId only when an existing objective matches. Leave it empty when nothing matches.
+Do not mark a step done unless I say the evidence exists. completeTask closes a step. updateTask changes a step (notes, due date, stage, goal, OKR). updateLearningPath changes the path sentence, description, target date, status, or resources.
+A goal is achieved when every linked task is complete. When listGoals shows 100 percent, call updateGoal with status done.
+Brainstorm with me before creating tasks. Create them only after I agree. Do not delete a task unless I ask.`;
 
 const PROMPTS = [
-  "What is open, which titles are duplicates, and which goals are not finished?",
-  "Help me brainstorm tasks for this goal. Do not save any until I say yes.",
-  "Close the task I name, then tell me if its goal is achieved.",
-  "What is blocking the open tasks, and which ones belong together?",
+  { when: "Read a path", text: "What is left on my learning path, which goal each step belongs to, and which OKRs are actually linked?" },
+  { when: "Update a step", text: "Add a note to the step I name. Do not mark it done." },
+  { when: "Review open work", text: "What is open, which titles are duplicates, and which goals are not finished?" },
+  { when: "Close a step", text: "The evidence I name exists. Mark that step done, then tell me if its goal is achieved." },
 ];
 
 export default function McpPage() {
@@ -114,7 +114,7 @@ export default function McpPage() {
   return (
     <HubPage title="Connect Copilot, Claude and ChatGPT">
       <p className="mb-6 max-w-3xl text-sm text-gray-600">
-        Create a token here, then paste it into the assistant. The token can list tasks and goals, spot duplicate titles, brainstorm and create tasks, close a task, and see when a goal is achieved. Turn on &quot;Can add and change&quot; or it can only read.
+        Create a token here, then paste it into the assistant. The token can read and update learning paths, steps, goals, and OKRs, spot duplicate titles, and close a task when you say the evidence exists. Turn on &quot;Can add and change&quot; or it can only read. Claude and Copilot receive the path rules from the server. ChatGPT needs the instructions pasted below.
       </p>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -249,17 +249,94 @@ export default function McpPage() {
         <Card title="Try these">
           <ul className="space-y-3">
             {PROMPTS.map((p) => (
-              <li key={p} className="flex items-start justify-between gap-3 text-sm text-gray-800">
-                <span>{p}</span>
-                <Copy text={p} />
+              <li key={p.text} className="flex items-start justify-between gap-3 text-sm text-gray-800">
+                <span>
+                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-400">{p.when}</span>
+                  {p.text}
+                </span>
+                <Copy text={p.text} />
               </li>
             ))}
           </ul>
           <p className="mt-4 text-xs text-gray-500">
-            A read-only token can answer the first and last prompt. Creating and closing tasks needs a token that can add and change.
+            Reading a path or reviewing open work works with a read-only token. Adding a note or closing a step needs Can add and change.
           </p>
         </Card>
       </div>
+
+      <Card title="FAQ" className="mt-6">
+        <div className="divide-y divide-gray-100">
+          <Faq q="How do I connect Claude?" open>
+            <ol className="list-decimal space-y-1 pl-5">
+              <li>Create a token above with the label claude and leave Can add and change on. Copy it. It is shown once.</li>
+              <li>In Claude, open Settings, then Connectors, then Add custom connector.</li>
+              <li>Name it Daybreak Hub. Paste this server URL: <Url>{mcpUrl}</Url></li>
+              <li>Sign-in method: API key. Send as Authorization: Bearer. Paste the token only. Claude adds the word Bearer.</li>
+              <li>Start a chat and allow the Daybreak tools when Claude asks.</li>
+            </ol>
+            <p className="mt-2">Claude receives the learning-path rules from the server. You can still paste the Copilot and Claude instructions above into the first message.</p>
+          </Faq>
+          <Faq q="How do I connect ChatGPT?" open>
+            <p>ChatGPT connectors expect OAuth, which this hub does not offer. Use a Custom GPT Action. Custom GPTs are scheduled to retire on 11 December 2026. The same token keeps working in Claude and Copilot after that.</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>Create a token above with the label chatgpt. Copy it.</li>
+              <li>In ChatGPT: Explore GPTs, Create, Configure, then Create new action.</li>
+              <li>Import from this URL: <Url>{gptUrl}</Url></li>
+              <li>Authentication: API Key, type Bearer. Paste the token only, without the word Bearer.</li>
+              <li>Paste the ChatGPT instructions above into the GPT instructions. Save it for yourself.</li>
+              <li>In the preview, allow the action the first time, then try a prompt.</li>
+            </ol>
+          </Faq>
+          <Faq q="How do I connect GitHub Copilot?">
+            <ol className="list-decimal space-y-1 pl-5">
+              <li>Create a token with the label copilot.</li>
+              <li>In VS Code, open the Command Palette and run MCP: Add Server. Choose HTTP.</li>
+              <li>Use this server URL: <Url>{mcpUrl}</Url></li>
+              <li>Name it daybreak-hub. Open the mcp.json file VS Code created and set the Authorization header to Bearer plus the full token. The snippet in the Copilot card is ready to copy after you create the token.</li>
+              <li>Use Copilot Chat in Agent mode so it can call the tools.</li>
+            </ol>
+          </Faq>
+          <Faq q="What should I ask?">
+            <ul className="space-y-2">
+              {PROMPTS.map((p) => (
+                <li key={p.text}>
+                  <span className="font-medium text-gray-800">{p.when}. </span>
+                  {p.text}
+                  <span className="ml-2 inline-block align-middle"><Copy text={p.text} /></span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2">Name the step in your own words. The assistant looks up the path, the goals, and the OKRs. It does not guess that a step is finished.</p>
+          </Faq>
+          <Faq q="It says it cannot see my tasks. What is wrong?">
+            <ul className="list-disc space-y-1 pl-5">
+              <li>Create the token on this page while you are signed in. A placeholder in the snippet is not a real token.</li>
+              <li>Claude and ChatGPT: paste the token only. Copilot: the header must be the word Bearer, a space, then the token.</li>
+              <li>Allow the tools or the action the first time the app asks.</li>
+              <li>If you revoked the token, or it expired, create a new one. The old value never works again.</li>
+            </ul>
+          </Faq>
+          <Faq q="Will it mark a learning step done, or invent an OKR?">
+            <p>No. Asking what is left does not close a step. It marks a step done only after you say the evidence exists, such as the test runs or the notes you want recorded. It links an OKR only when one you already have matches the words. Otherwise it leaves the OKR empty. It does not invent hours, spend, or official work OKRs.</p>
+          </Faq>
+          <Faq q="What is the difference between read only and Can add and change?">
+            <p>Read only can answer the path and review prompts. Adding a note, creating a task, and closing a step need Can add and change. Use one token per app so you can revoke one without stopping the others. A token is shown once. If you lose it, revoke it and create another.</p>
+          </Faq>
+        </div>
+      </Card>
     </HubPage>
   );
+}
+
+function Faq({ q, open, children }: { q: string; open?: boolean; children: React.ReactNode }) {
+  return (
+    <details className="group py-3" open={open}>
+      <summary className="cursor-pointer text-sm font-medium text-gray-800 marker:text-gray-400">{q}</summary>
+      <div className="mt-2 space-y-2 text-sm leading-relaxed text-gray-600">{children}</div>
+    </details>
+  );
+}
+
+function Url({ children }: { children: string }) {
+  return <code className="break-all rounded bg-gray-100 px-1 py-0.5 text-xs text-gray-800">{children || "Open this page to see the URL"}</code>;
 }

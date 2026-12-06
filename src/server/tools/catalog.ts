@@ -8,11 +8,13 @@ import "server-only";
 import { z } from "zod";
 import type { Caller, Scope } from "../auth";
 import * as S from "@/domain/schemas";
+import { isTaskDone } from "@/domain/rules";
+import type { LearningPathView, Task } from "@/domain/types";
 import * as boards from "../services/boards";
 import * as learning from "../services/learning";
 import * as time from "../services/time";
 import * as daily from "../services/daily";
-import { activities, habits, tags } from "../services/catalog";
+import { activities, habits, okrs, tags } from "../services/catalog";
 import { quickAdd, suggestFields, summariseDay } from "../services/ai";
 import * as goals from "../services/goals";
 
@@ -40,8 +42,50 @@ const brief = (x: { id: string; title: string; area?: string; kind?: string; sta
   due: x.dueDate?.slice(0, 10) || undefined,
   priority: x.priority,
   learningPathId: x.learningPathId || undefined,
-  done: !!x.completedDate,
+  done: isTaskDone({ status: x.status || "", completedDate: x.completedDate }),
 });
+
+/** What an assistant needs to answer questions about a path and to update a step. */
+function stepForModel(s: Task, goalTitle: Map<string, string>, okrTitle: Map<string, string>) {
+  return {
+    id: s.id,
+    pathOrder: s.pathOrder,
+    title: s.title,
+    stage: s.stage,
+    status: s.status,
+    due: s.dueDate?.slice(0, 10),
+    done: isTaskDone(s),
+    notes: s.notes,
+    resourceUrl: s.resourceUrl || undefined,
+    goalId: s.goalId || undefined,
+    goalTitle: s.goalId ? goalTitle.get(s.goalId) : undefined,
+    okrId: s.okrId || undefined,
+    okr: s.okrId ? okrTitle.get(s.okrId) : undefined,
+    relatedIds: s.relatedIds?.length ? s.relatedIds : undefined,
+  };
+}
+
+async function pathsForModel(c: Caller) {
+  const [paths, goalList, okrList] = await Promise.all([learning.listPaths(c), goals.listGoals(c), okrs.list(c)]);
+  const goalTitle = new Map(goalList.map((g) => [g.id, g.title]));
+  const okrTitle = new Map(okrList.map((o) => [o.id, o.objective]));
+  return paths.map((p) => pathForModel(p, goalTitle, okrTitle));
+}
+
+function pathForModel(p: LearningPathView, goalTitle: Map<string, string>, okrTitle: Map<string, string>) {
+  return {
+    id: p.id,
+    title: p.title,
+    description: p.description,
+    area: p.area,
+    status: p.status,
+    goal: p.goal,
+    targetDate: p.targetDate,
+    progress: p.progress,
+    resources: p.resources,
+    steps: p.steps.map((s) => stepForModel(s, goalTitle, okrTitle)),
+  };
+}
 
 export const hubTools: HubTool[] = [
   // ── Read ──
@@ -73,10 +117,22 @@ export const hubTools: HubTool[] = [
   t({
     name: "list_goals",
     title: "List goals",
-    description: "Goals with progress (finished tasks / linked tasks), kind (outcome or learning), quarter and icon.",
+    description: "Goals with description, target date, progress (finished tasks / linked tasks), and the tasks that count. kind is outcome or learning. A goal is separate from a learning path's goal sentence.",
     scope: "read",
     input: none,
-    run: async (c) => (await goals.listGoals(c)).map((g) => ({ id: g.id, title: g.title, kind: g.kind, area: g.area, quarter: g.quarter, icon: g.icon, status: g.status, progress: g.progress })),
+    run: async (c) =>
+      (await goals.listGoals(c)).map((g) => ({
+        id: g.id,
+        title: g.title,
+        description: g.description,
+        kind: g.kind,
+        area: g.area,
+        quarter: g.quarter,
+        targetDate: g.targetDate,
+        status: g.status,
+        progress: g.progress,
+        tasks: g.tasks.map((t) => ({ id: t.id, title: t.title, done: t.done })),
+      })),
   }),
   t({
     name: "suggest_fields",
@@ -105,11 +161,10 @@ export const hubTools: HubTool[] = [
   t({
     name: "list_learning_paths",
     title: "List learning paths",
-    description: "Learning paths with progress and ordered steps.",
+    description: "Learning paths in path order. Each path has a goal sentence, description, target date, resources, and steps. A step has stage, notes, due date, goalId, goal title, okrId and OKR objective when those are set. pathOrder is the order, not the due date. The goal sentence is not a goal record.",
     scope: "read",
     input: none,
-    run: async (c) =>
-      (await learning.listPaths(c)).map((p) => ({ id: p.id, title: p.title, area: p.area, status: p.status, goal: p.goal, targetDate: p.targetDate, progress: p.progress, steps: p.steps.map(brief), resources: p.resources })),
+    run: (c) => pathsForModel(c),
   }),
   t({
     name: "get_day",
@@ -137,6 +192,20 @@ export const hubTools: HubTool[] = [
     scope: "read",
     input: none,
     run: async (c) => ({ activities: (await activities.list(c)).filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name })), running: await time.runningEntry(c) }),
+  }),
+  t({
+    name: "list_okrs",
+    title: "List OKRs",
+    description: "OKRs that already exist: objective, status, and key result text. Link a task's okrId only when this text matches. Leave okrId empty when nothing matches. Do not invent OKRs.",
+    scope: "read",
+    input: none,
+    run: async (c) =>
+      (await okrs.list(c)).map((o) => ({
+        id: o.id,
+        objective: o.objective,
+        status: o.status,
+        keyResults: (o.keyResults || []).map((k) => ({ id: k.id, text: k.text, completed: k.completed })),
+      })),
   }),
   t({
     name: "list_tags",
@@ -193,7 +262,7 @@ export const hubTools: HubTool[] = [
   t({
     name: "update_task",
     title: "Update a task",
-    description: "Change a task's fields (title, notes, area, kind, priority, dueDate, …) or move it by status (column name).",
+    description: "Change a task or learning step: title, notes, dueDate, stage, goalId, okrId, area, kind, priority, or move it by status (column name). Set okrId only when list_okrs shows a matching objective. Do not mark a step done unless the user says the evidence exists.",
     scope: "write",
     input: S.TaskPatch.extend({ taskId: z.string() }),
     run: async (c, { taskId, ...patch }) => brief(await boards.updateTask(c, taskId, patch)),
@@ -228,17 +297,31 @@ export const hubTools: HubTool[] = [
       const path = await learning.createPath(c, { ...input, resources: [] });
       for (const title of steps) await learning.addStep(c, path.id, { title });
       for (const r of resources) await learning.addResource(c, path.id, r);
-      const full = await learning.getPath(c, path.id);
-      return { id: full.id, title: full.title, steps: full.steps.map(brief), resources: full.resources };
+      return (await pathsForModel(c)).find((p) => p.id === path.id);
+    },
+  }),
+  t({
+    name: "update_learning_path",
+    title: "Update a learning path",
+    description: "Change a path's goal sentence, description, target date, status (active, paused, done), or resources. Does not change steps. Change a step with update_task. Do not mark steps done from here.",
+    scope: "write",
+    input: S.LearningPathPatch.extend({ learningPathId: z.string() }),
+    run: async (c, { learningPathId, ...patch }) => {
+      await learning.updatePath(c, learningPathId, patch);
+      return (await pathsForModel(c)).find((p) => p.id === learningPathId);
     },
   }),
   t({
     name: "add_learning_step",
     title: "Add a learning step",
-    description: "Add a step (a learning task) to the end of a learning path.",
+    description: "Add an open step to the end of a learning path. Set stage, notes, dueDate, goalId, or okrId when you know them. okrId only when list_okrs has a matching objective.",
     scope: "write",
     input: S.LearningStepInput.extend({ learningPathId: z.string() }),
-    run: async (c, { learningPathId, ...step }) => brief(await learning.addStep(c, learningPathId, step)),
+    run: async (c, { learningPathId, ...step }) => {
+      const saved = await learning.addStep(c, learningPathId, step);
+      const path = (await pathsForModel(c)).find((p) => p.id === learningPathId);
+      return path?.steps.find((s) => s.id === saved.id);
+    },
   }),
   t({
     name: "start_timer",

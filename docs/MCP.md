@@ -2,7 +2,7 @@
 
 Everything goes through the hub API with an opaque token. No Firebase or Gemini
 keys ever go to the LLM app. The screen at `/mcp` creates the token and shows
-the steps and the instructions to paste.
+the steps, an FAQ, example prompts, and the instructions to paste.
 
 ## 1. Create a token
 
@@ -51,8 +51,10 @@ keeps working in Copilot and Claude.
 3. Authentication: API Key, Bearer. Paste the token only, without the word Bearer.
 4. Paste the ChatGPT instructions from `/mcp`.
 
-The GPT spec includes review, goals, create, and complete. The full spec is at
+The GPT spec includes review, goals, OKRs, learning paths, create, update, and complete. The full spec is at
 `/api/v1/openapi.json`.
+
+Claude and Copilot get the learning-path rules from the MCP server. ChatGPT does not, so paste the ChatGPT instructions from `/mcp`. Do not mark a step done unless you say the evidence exists. An OKR is linked only when its text already matches.
 
 ## Tools
 
@@ -62,18 +64,19 @@ The GPT spec includes review, goals, create, and complete. The full spec is at
 | `list_boards` | read | Boards, columns, your role and sharing |
 | `list_tasks` | read | Filter by area, kind, state, board, path, due dates, text |
 | `review_tasks` | read | Why tasks are open, duplicates, related tasks, habit trends |
-| `list_goals` | read | Goals and progress. 100 percent means every linked task is done |
+| `list_goals` | read | Goals, their descriptions, and the tasks that count. 100 percent means every linked task is done |
+| `list_okrs` | read | Existing OKR objectives and key results. Link `okrId` only when the text matches |
 | `update_goal` | write | Change a goal. Set status to done when it is achieved |
 | `suggest_fields` | read | Draft a title, description and icon. Nothing is saved |
 | `get_task` | read | One task in full |
-| `list_learning_paths` | read | Paths with steps and progress |
+| `list_learning_paths` | read | Paths with the goal sentence, resources, and ordered steps (stage, notes, due date, goal, OKR) |
 | `get_day` | read | A day: completed tasks, time, habits, notes |
 | `list_habits`, `list_activities`, `list_tags` | read | Lookups |
 | `create_task` | write | New task with area and kind |
 | `quick_add_task` | write | Plain-language note → task (Gemini) |
 | `update_task`, `complete_task` | write | Change or finish a task |
 | `delete_task` | write | Needs `confirm: true` |
-| `create_learning_path`, `add_learning_step` | write | Paths and steps |
+| `create_learning_path`, `update_learning_path`, `add_learning_step` | write | Create or change a path, or add an open step. `update_task` changes a step |
 | `start_timer`, `stop_timer`, `log_time` | write | Time tracking |
 | `check_in_habit` | write | Habit check-in with streak |
 | `add_daily_note`, `summarise_day` | write | Daily log |
@@ -82,7 +85,9 @@ The in-app ✨ chat uses the same tools with Gemini.
 
 ## Example prompts
 
-- “What is open, which titles are duplicates, and which goals are not finished?”
+- "What is left on my learning path, which goal each step belongs to, and which OKRs are actually linked?"
+- "Add a note to the step I name. Do not mark it done."
+- "What is open, which titles are duplicates, and which goals are not finished?"
 - “Help me brainstorm tasks for this goal. Do not save any until I say yes.”
 - “Close the Cineworld cancellation, then tell me if the spending goal is achieved.”
 - “Add a work task to send the Aggreko deck to James by Friday, high priority.”

@@ -86,7 +86,7 @@ export function openApi(endpoints: Endpoint[], baseUrl: string, profile: "full" 
       title: "Daybreak Hub API",
       version: "1.0.0",
       description:
-        "Tasks, goals, habits and time tracking. Tasks have an area (work or personal) and a kind (task, learning or trip). A goal is achieved when every linked task is done. Call getReview for duplicates and stalled work, and listGoals for progress. Authenticate with `Authorization: Bearer hubmcp_…` (create a token on /mcp).",
+        "Tasks, goals, learning paths, OKRs, habits and time. A learning path has ordered steps (stage, notes, due date, goalId, okrId). pathOrder is the order, not the due date. The path goal field is a sentence. Goal records are separate and finish when every linked task is done. Call listLearningPaths and listGoals for a path or study question, and listOKRs before setting okrId. Set okrId only when an existing objective matches. Do not invent hours, spend, progress, or official OKRs. Do not mark a step done unless the user says the evidence exists. Authenticate with `Authorization: Bearer hubmcp_…` (create a token on /mcp).",
     },
     servers: [{ url: `${baseUrl}/api/v1` }],
     components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } }, schemas: {} },
