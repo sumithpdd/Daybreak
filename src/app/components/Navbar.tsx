@@ -3,7 +3,7 @@
 import Dropdown from "./Dropdown";
 import { useState, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
-import { setCurrentBoardName, getCurrentBoardName, openAddAndEditTaskModal, openTagManagementModal } from '@/redux/features/appSlice'
+import { setCurrentBoardName, getCurrentBoardName, openAddAndEditTaskModal } from '@/redux/features/appSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { useFetchBoardsQuery } from "@/redux/services/apiSlice";
 import { useSession, signIn, signOut } from '@/lib/session';
@@ -143,9 +143,9 @@ export default function Navbar() {
                 </button>
                 <button
                   type='button'
-                  onClick={() => dispatch(openTagManagementModal())}
-                  className="hidden items-center rounded-3xl bg-green-500 px-4 py-2 text-white md:flex">
-                  <p>🏷️ Manage Tags</p>
+                  onClick={() => router.push("/tags")}
+                  className="flex items-center rounded-3xl bg-green-500 px-3 py-2 text-white md:px-4">
+                  <p className="text-sm font-medium">Tags</p>
                 </button>
               </>
             )}

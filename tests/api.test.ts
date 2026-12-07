@@ -354,6 +354,17 @@ test("goals are measured by linked tasks, boards have a quarter, tags can have a
   const goal = await post("/goals", { title: "Ship the DevFest site", kind: "outcome", area: "work", quarter: "2026-Q4", icon: "🎯" });
   assert.equal(goal.status, 201, JSON.stringify(goal.body));
   const task = await post("/tasks", { title: "Update the homepage", boardId: board.body.data.id, goalId: goal.body.data.id });
+  const event = await post("/tasks", {
+    title: "Conference day",
+    boardId: board.body.data.id,
+    sessions: [{ id: "s1", title: "Opening talk", day: "2026-12-10", start: "09:00", end: "10:00" }],
+    learnings: [{ id: "l1", text: "Write down one takeaway" }],
+  });
+  assert.equal(event.status, 201, JSON.stringify(event.body));
+  assert.equal(event.body.data.sessions[0].attended, false);
+  const marked = await patch(`/tasks/${event.body.data.id}`, { sessions: [{ ...event.body.data.sessions[0], attended: true }] });
+  assert.equal(marked.body.data.sessions[0].attended, true);
+  assert.equal(marked.body.data.learnings[0].captured, false);
   assert.equal(task.status, 201, JSON.stringify(task.body));
   assert.equal(task.body.data.goalId, goal.body.data.id);
   const found = (await get("/goals")).body.data.find((g: any) => g.id === goal.body.data.id);

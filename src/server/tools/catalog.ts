@@ -210,10 +210,15 @@ export const hubTools: HubTool[] = [
   t({
     name: "list_tags",
     title: "List tags",
-    description: "Tag ids and names you can put on tasks.",
+    description: "Tags you can put on tasks, with how many tasks use each one. count is the number of tasks. Filter or manage them on the Tags page.",
     scope: "read",
     input: none,
-    run: async (c) => (await tags.list(c)).map((x) => ({ id: x.id, name: x.name })),
+    run: async (c) => {
+      const [list, taskList] = await Promise.all([tags.list(c), boards.listTasks(c, { state: "all", limit: 500 })]);
+      const counts = new Map<string, number>();
+      for (const task of taskList) for (const id of task.tags || []) counts.set(id, (counts.get(id) || 0) + 1);
+      return list.map((x) => ({ id: x.id, name: x.name, color: x.color, count: counts.get(x.id) || 0 }));
+    },
   }),
 
   // ── Write ──
@@ -262,7 +267,7 @@ export const hubTools: HubTool[] = [
   t({
     name: "update_task",
     title: "Update a task",
-    description: "Change a task or learning step: title, notes, dueDate, stage, goalId, okrId, area, kind, priority, or move it by status (column name). Set okrId only when list_okrs shows a matching objective. Do not mark a step done unless the user says the evidence exists. Google I/O Connect Berlin 2026 is already done. Do not move it back to open unless the user asks.",
+    description: "Change a task or learning step: title, notes, dueDate, stage, goalId, okrId, area, kind, priority, sessions, learnings, or move it by status (column name). Sessions are event talks with attended. Learnings are takeaways with captured. Set okrId only when list_okrs shows a matching objective. Do not mark a step done unless the user says the evidence exists. Google I/O Connect Berlin 2026 is already done. Do not move it back to open unless the user asks.",
     scope: "write",
     input: S.TaskPatch.extend({ taskId: z.string() }),
     run: async (c, { taskId, ...patch }) => brief(await boards.updateTask(c, taskId, patch)),

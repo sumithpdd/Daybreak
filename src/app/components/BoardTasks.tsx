@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
-import { useFetchBoardsQuery, useMoveTaskMutation, useFetchUsersQuery, useFetchTagsQuery, useCreateBoardMutation, useGetCurrentUserQuery, useAddTaskMutation } from "@/redux/services/apiSlice";
+import { useFetchBoardsQuery, useMoveTaskMutation, useFetchUsersQuery, useFetchTagsQuery, useCreateBoardMutation, useGetCurrentUserQuery, useAddTaskMutation, useUpdateTaskMutation } from "@/redux/services/apiSlice";
+import EventLists from "./EventLists";
 import { useAppSelector, useAppDispatch } from "@/redux/hooks";
 import { getCurrentBoardName, openAddAndEditBoardModal, openAddAndEditTaskModal, openDeleteBoardAndTaskModal, setCurrentBoardName } from "@/redux/features/appSlice";
 import { signIn, useSession } from '@/lib/session';
@@ -55,6 +56,7 @@ function SortableTask({
 }) {
   const dispatch = useAppDispatch();
   const [addTask] = useAddTaskMutation();
+  const [updateTask] = useUpdateTaskMutation();
 
   const cloneTask = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -199,6 +201,16 @@ function SortableTask({
           ))}
         </div>
       )}
+
+      {(task.sessions?.length || task.learnings?.length) ? (
+        <div className="mb-2" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+          <EventLists
+            sessions={task.sessions}
+            learnings={task.learnings}
+            onChange={(next) => updateTask({ taskId: task.id, taskData: next })}
+          />
+        </div>
+      ) : null}
 
       <div className="mt-auto flex items-center gap-3 pt-2 text-xs text-gray-500">
         {checklistTotal > 0 && (

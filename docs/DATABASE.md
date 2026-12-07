@@ -86,7 +86,10 @@ daybreak_users  id = Firebase uid
 A goal does not store a list of task ids. Tasks store `goalId`. Progress is
 computed: finished linked tasks divided by all linked tasks. One linked task
 means that task finishes the goal. Several means all of them must be done.
-Ticks on a checklist do not finish the task or the goal.
+Ticks on a checklist do not finish the task or the goal. A task can also
+hold event sessions (day, start, end, and whether you attended) and learnings
+(text, and whether you captured it). A tag's count is how many tasks include
+that tag id.
 
 A learning path has `boardId`. Its steps are ordinary tasks with
 `learningPathId` and `pathOrder`. A step can also set `stage` (a short name),

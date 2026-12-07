@@ -72,6 +72,25 @@ export const ChecklistItem = z.object({
   updatedAt: z.string().optional(),
 });
 
+const clock = z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM");
+
+/** A talk or block at an event. Attended is what you cross off. */
+export const EventSession = z.object({
+  id,
+  title: z.string().trim().min(1).max(300),
+  day: day.optional(),
+  start: clock.optional(),
+  end: clock.optional(),
+  attended: z.boolean().default(false),
+});
+
+/** Something to write down from an event. Captured is what you cross off. */
+export const EventLearning = z.object({
+  id,
+  text: z.string().trim().min(1).max(500),
+  captured: z.boolean().default(false),
+});
+
 /** Fields a caller may set on a task. Names match Daybreak's original model. */
 export const TaskFields = z.object({
   title: z.string().trim().min(1).max(300),
@@ -87,6 +106,8 @@ export const TaskFields = z.object({
   timeEstimate: z.number().min(0).max(100_000).optional().describe("Minutes"),
   timeSpent: z.number().min(0).max(1_000_000).optional().describe("Minutes"),
   checklistItems: z.array(ChecklistItem).max(100).optional(),
+  sessions: z.array(EventSession).max(40).optional().describe("Event sessions you can mark attended"),
+  learnings: z.array(EventLearning).max(40).optional().describe("Event takeaways you can mark captured"),
   okrId: id.optional().nullable(),
   keyResultId: id.optional().nullable(),
   progress: z.number().min(0).max(100).optional(),

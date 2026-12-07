@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Modal, ModalBody } from "./Modal";
+import EventLists from "./EventLists";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
   getAddAndEditTaskModalValue,
@@ -41,6 +42,8 @@ interface ITaskData {
   timeSpent: number; // in minutes
   timeEstimate?: number; // in minutes
   checklistItems?: IChecklistItem[]; // Array of checklist items
+  sessions?: { id: string; title: string; day?: string; start?: string; end?: string; attended: boolean }[];
+  learnings?: { id: string; text: string; captured: boolean }[];
   notes?: string;
   updatedBy?: string;
   type?: 'task' | 'trip';
@@ -67,6 +70,8 @@ let initialTaskData: ITaskData = {
   timeSpent: 0,
   timeEstimate: undefined,
   checklistItems: [],
+  sessions: [],
+  learnings: [],
   notes: "",
 };
 
@@ -143,6 +148,8 @@ export default function AddOrEditTaskModal() {
               timeSpent: activeTask.timeSpent || 0,
               timeEstimate: activeTask.timeEstimate || undefined,
               checklistItems: activeTask.checklistItems || [],
+              sessions: activeTask.sessions || [],
+              learnings: activeTask.learnings || [],
               type: activeTask.type || 'task',
               area: activeTask.area || activeBoard.area || 'personal',
               kind: activeTask.kind || (activeTask.type === 'trip' ? 'trip' : 'task'),
@@ -527,6 +534,16 @@ export default function AddOrEditTaskModal() {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <p className="text-sm font-medium text-gray-700">Event</p>
+                <p className="mb-2 text-xs text-gray-500">Add sessions and learnings when this task is an event. Tick a session when you attend it, and a learning when you have written it down.</p>
+                <EventLists
+                  sessions={taskData?.sessions || []}
+                  learnings={taskData?.learnings || []}
+                  onChange={(next) => taskData && setTaskData({ ...taskData, ...next })}
+                />
               </div>
 
               {/* Notes */}
