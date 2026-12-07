@@ -177,7 +177,7 @@ test("learning paths: Learning board, steps, progress", async () => {
 
   const full = (await get(`/learning-paths/${pathId}`)).body.data;
   assert.deepEqual(full.steps.map((s: any) => s.title), ["Module 1", "Module 2"]);
-  assert.deepEqual(full.progress, { done: 1, total: 3, percent: 33 });
+  assert.deepEqual(full.progress, { done: 1, total: 3, percent: 33, stepsDone: 1, stepsTotal: 2, resourcesDone: 0, resourcesTotal: 1 });
 
   const renamed = await patch(`/learning-paths/${pathId}`, { title: "SitecoreAI cert" });
   assert.equal(renamed.body.data.resources.length, 1, "patch keeps resources");

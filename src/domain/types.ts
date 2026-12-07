@@ -104,7 +104,7 @@ export type LearningPath = Owned &
 
 export interface LearningPathView extends LearningPath {
   steps: Task[];
-  progress: { done: number; total: number; percent: number };
+  progress: { done: number; total: number; percent: number; stepsDone: number; stepsTotal: number; resourcesDone: number; resourcesTotal: number };
 }
 
 export type Okr = Owned & z.infer<typeof S.OkrInput> & { ownerId: string };

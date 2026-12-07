@@ -348,7 +348,19 @@ export function habitAdvice(
 }
 
 export function pathProgress(steps: Pick<Task, "completedDate" | "status">[], resources: { done: boolean }[] = []) {
-  const total = steps.length + resources.length;
-  const done = steps.filter(isTaskDone).length + resources.filter((r) => r.done).length;
-  return { done, total, percent: total ? Math.round((done / total) * 100) : 0 };
+  const stepsDone = steps.filter(isTaskDone).length;
+  const resourcesDone = resources.filter((r) => r.done).length;
+  const stepsTotal = steps.length;
+  const resourcesTotal = resources.length;
+  const done = stepsDone + resourcesDone;
+  const total = stepsTotal + resourcesTotal;
+  return {
+    done,
+    total,
+    percent: total ? Math.round((done / total) * 100) : 0,
+    stepsDone,
+    stepsTotal,
+    resourcesDone,
+    resourcesTotal,
+  };
 }

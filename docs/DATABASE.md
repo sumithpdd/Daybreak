@@ -91,7 +91,10 @@ Ticks on a checklist do not finish the task or the goal.
 A learning path has `boardId`. Its steps are ordinary tasks with
 `learningPathId` and `pathOrder`. A step can also set `stage` (a short name),
 `goalId`, and `okrId`. Older steps without those fields still render. Deleting
-a path clears the link and leaves the tasks.
+a path clears the link and leaves the tasks. Progress counts steps and
+resources together. The learning page shows the step count and the resource
+count separately. A step due after the path target date is a continuation, not
+part of the closeout.
 
 Habit logs use a fixed id: `{uid}_{habitId}_{date}`. Daily logs use
 `{uid}_{date}`. Writing the same day again replaces that document instead of

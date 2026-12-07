@@ -161,7 +161,7 @@ export const hubTools: HubTool[] = [
   t({
     name: "list_learning_paths",
     title: "List learning paths",
-    description: "Learning paths in path order. Each path has a goal sentence, description, target date, resources, and steps. A step has stage, notes, due date, goalId, goal title, okrId and OKR objective when those are set. pathOrder is the order, not the due date. The goal sentence is not a goal record.",
+    description: "Learning paths in path order. Each path has a goal sentence, description, target date, resources, and steps. A step has stage, notes, due date, goalId, goal title, okrId and OKR objective when those are set. pathOrder is the order, not the due date. The goal sentence is not a goal record. progress.total counts steps and resources together, so it can be higher than the step list. stepsTotal is the step count. A step due after targetDate is a continuation, not a closeout requirement.",
     scope: "read",
     input: none,
     run: (c) => pathsForModel(c),
