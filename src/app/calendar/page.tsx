@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
+import BoardSectionNav from "../components/BoardSectionNav";
 import { useFetchBoardsQuery, type ITask } from "@/redux/services/apiSlice";
 
 type DayTask = ITask & { boardName: string; columnName: string };
@@ -64,6 +65,9 @@ export default function CalendarPage() {
   return (
     <div className="app-dark flex h-screen flex-col">
       <Navbar />
+      <div className="border-b border-gray-200 px-3 md:px-6">
+        <BoardSectionNav active="timeline" />
+      </div>
       <div className="flex-1 overflow-y-auto p-6">
         <div className="mx-auto max-w-6xl">
           <div className="mb-6 flex items-center justify-between">
@@ -109,7 +113,7 @@ export default function CalendarPage() {
                         {dayTasks.slice(0, 4).map((t) => (
                           <button
                             key={t.id}
-                            onClick={() => router.push("/board")}
+                            onClick={() => router.push(`/board?task=${t.id}`)}
                             title={`${t.title} · ${t.boardName} / ${t.columnName}`}
                             className="flex w-full items-center gap-1 truncate rounded bg-gray-50 px-1.5 py-1 text-left text-[11px] text-gray-700 hover:bg-gray-100"
                           >

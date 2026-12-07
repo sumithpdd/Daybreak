@@ -35,12 +35,16 @@ export default function TripsCard() {
     for (const board of boards) {
       for (const col of board.columns || []) {
         for (const task of col.tasks || []) {
-          if (task.type === "trip") trips.push({ ...task, boardName: board.name });
+          if (task.type === "trip" || task.kind === "trip") trips.push({ ...task, boardName: board.name });
         }
       }
     }
     return trips
-      .filter((t) => (t.dueDate || t.startDate || "") >= today || (!t.dueDate && !t.startDate))
+      .filter((t) => {
+        const status = (t.status || "").toLowerCase();
+        if (t.completedDate || status.includes("done") || status.includes("complete")) return false;
+        return (t.dueDate || t.startDate || "") >= today || (!t.dueDate && !t.startDate);
+      })
       .sort((a, b) => (a.startDate || "").localeCompare(b.startDate || ""));
   }, [boards]);
 
@@ -64,7 +68,8 @@ export default function TripsCard() {
       ) : (
         <ul className="mt-4 flex flex-col gap-3">
           {upcoming.map((trip) => (
-            <li key={trip.id} className="rounded-xl border border-border/70 bg-surface-2/50 p-4">
+            <li key={trip.id}>
+              <Link href={`/board?task=${trip.id}`} className="block rounded-xl border border-border/70 bg-surface-2/50 p-4 transition hover:border-accent/60">
               <div className="flex items-center gap-2">
                 <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-light">
                   ✈️ Trip
@@ -76,6 +81,7 @@ export default function TripsCard() {
               {(trip.startDate || trip.dueDate) && (
                 <p className="text-sm text-accent-light">{formatRange(trip.startDate ?? undefined, trip.dueDate ?? undefined)}</p>
               )}
+              </Link>
             </li>
           ))}
         </ul>

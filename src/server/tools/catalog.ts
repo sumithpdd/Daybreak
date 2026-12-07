@@ -243,7 +243,7 @@ export const hubTools: HubTool[] = [
     name: "create_task",
     title: "Create a task",
     description:
-      "Create a task. Always set area: work (job, clients, colleagues) or personal. Iwoot and DevFest London / GDG London volunteering are personal, not work. kind: task (default), learning (study, courses, certifications) or trip. Board defaults to your board for that area; give boardId or status (column name) to choose. Dates YYYY-MM-DD.",
+      "Create a task. Always set area: work (job, clients, colleagues) or personal. Iwoot and DevFest London / GDG London volunteering are personal, not work. Google I/O Connect Berlin 2026 is already a completed personal trip. Do not create it again. kind: task (default), learning (study, courses, certifications) or trip. Board defaults to your board for that area; give boardId or status (column name) to choose. Dates YYYY-MM-DD.",
     scope: "write",
     input: S.TaskCreate,
     run: async (c, i) => brief(await boards.createTask(c, i)),
@@ -262,7 +262,7 @@ export const hubTools: HubTool[] = [
   t({
     name: "update_task",
     title: "Update a task",
-    description: "Change a task or learning step: title, notes, dueDate, stage, goalId, okrId, area, kind, priority, or move it by status (column name). Set okrId only when list_okrs shows a matching objective. Do not mark a step done unless the user says the evidence exists.",
+    description: "Change a task or learning step: title, notes, dueDate, stage, goalId, okrId, area, kind, priority, or move it by status (column name). Set okrId only when list_okrs shows a matching objective. Do not mark a step done unless the user says the evidence exists. Google I/O Connect Berlin 2026 is already done. Do not move it back to open unless the user asks.",
     scope: "write",
     input: S.TaskPatch.extend({ taskId: z.string() }),
     run: async (c, { taskId, ...patch }) => brief(await boards.updateTask(c, taskId, patch)),

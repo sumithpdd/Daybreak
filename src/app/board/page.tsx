@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Navbar from "../components/Navbar";
+import BoardSectionNav from "../components/BoardSectionNav";
 import Sidebar from "../components/Sidebar";
 import BoardTasks from "../components/BoardTasks";
 import TasksView from "../components/TasksView";
@@ -16,11 +17,15 @@ import { isStaleForBoard } from "@/domain/rules";
 import { todayKey } from "@/lib/hub/helpers";
 
 type View = "board" | "list" | "grid";
-const VIEWS: { id: View; label: string }[] = [
-  { id: "board", label: "▦ Board" },
-  { id: "list", label: "☰ List" },
-  { id: "grid", label: "▤ Grid" },
-];
+
+function ViewFromQuery({ setView }: { setView: (view: View) => void }) {
+  const params = useSearchParams();
+  const requested = params.get("view");
+  useEffect(() => {
+    if (requested === "list" || requested === "grid" || requested === "board") setView(requested);
+  }, [requested, setView]);
+  return null;
+}
 
 function OpenLinkedTask() {
   const params = useSearchParams();
@@ -64,19 +69,10 @@ export default function BoardPage() {
       <Navbar />
       <Suspense fallback={null}>
         <OpenLinkedTask />
+        <ViewFromQuery setView={setView} />
       </Suspense>
-      <div className="flex items-center gap-2 overflow-x-auto border-b border-gray-200 px-3 py-2 md:px-6">
-        {VIEWS.map((v) => (
-          <button
-            key={v.id}
-            onClick={() => setView(v.id)}
-            className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-              view === v.id ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
-            {v.label}
-          </button>
-        ))}
+      <div className="flex items-center gap-2 overflow-x-auto border-b border-gray-200 px-3 md:px-6">
+        <BoardSectionNav active={view} onSelect={setView} />
         {olderCount > 0 && (
           <button
             type="button"

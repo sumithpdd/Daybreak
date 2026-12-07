@@ -32,7 +32,7 @@ export async function quickAdd(caller: Caller, text: string, create: boolean): P
   const editable = boards.filter((b) => b.role !== "viewer");
   const today = dayInZone(new Date(), tz);
   const prompt = `Today is ${today} (${tz}). Turn the user's note into one task.
-area: "work" for job, client, or colleague things, otherwise "personal". Iwoot (the app being built) and DevFest London / GDG London volunteering are personal.
+area: "work" for job, client, or colleague things, otherwise "personal". Iwoot (the app being built) and DevFest London / GDG London volunteering are personal. Google I/O Connect Berlin 2026 is already a completed personal trip. Do not create it again.
 kind: "learning" for studying, courses, reading to learn, certifications; "trip" for travel; else "task".
 Boards (pick the best fit or null): ${editable.map((b) => `${b.name} [${b.area}]`).join("; ") || "none"}.
 Learning paths (only if clearly related): ${paths.map((p) => p.title).join("; ") || "none"}.

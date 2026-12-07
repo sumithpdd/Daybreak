@@ -117,7 +117,7 @@ export default function AddOrEditTaskModal() {
           setTaskData({
             ...initialTaskData,
             id: id(),
-            status: columnNames[0] || "",
+            status: (initialTaskColumn && columnNames.includes(initialTaskColumn) ? initialTaskColumn : columnNames[0]) || "",
             area: activeBoard.area || 'personal',
             kind: 'task',
             createdAt: new Date().toISOString(),
@@ -155,7 +155,7 @@ export default function AddOrEditTaskModal() {
         }
       }
     }
-  }, [boards, modalVariant, currentBoardTitle, currentTaskTitle]);
+  }, [boards, modalVariant, currentBoardTitle, currentTaskTitle, initialTaskColumn]);
 
   // Effect to clear error messages after a certain time
   useEffect(() => {

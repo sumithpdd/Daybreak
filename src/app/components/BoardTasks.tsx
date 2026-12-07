@@ -3,7 +3,7 @@ import { useFetchBoardsQuery, useMoveTaskMutation, useFetchUsersQuery, useFetchT
 import { useAppSelector, useAppDispatch } from "@/redux/hooks";
 import { getCurrentBoardName, openAddAndEditBoardModal, openAddAndEditTaskModal, openDeleteBoardAndTaskModal, setCurrentBoardName } from "@/redux/features/appSlice";
 import { signIn, useSession } from '@/lib/session';
-import { MdEdit, MdDelete, MdContentCopy } from "react-icons/md";
+import { MdChatBubbleOutline, MdChecklist, MdContentCopy, MdDelete, MdEdit, MdEvent, MdImage, MdLink } from "react-icons/md";
 import {
   DndContext,
   DragEndEvent,
@@ -21,9 +21,19 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { ITask, IColumn, IBoard, IUser, ITag } from "@/redux/services/apiSlice";
-import DOMPurify from 'isomorphic-dompurify';
 import { isStaleForBoard } from "@/domain/rules";
 import { todayKey } from "@/lib/hub/helpers";
+
+function plainText(value?: string): string {
+  return (value || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function columnDot(name: string): string {
+  const n = name.toLowerCase();
+  if (n.includes("done") || n.includes("complete")) return "bg-green-500";
+  if (n.includes("progress") || n.includes("doing") || n.includes("learning")) return "bg-blue-500";
+  return "bg-amber-400";
+}
 
 // Sortable Task Component
 function SortableTask({
@@ -68,23 +78,6 @@ function SortableTask({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  // Format time helper
-  const formatTime = (minutes?: number) => {
-    if (minutes === undefined || minutes === null) return '';
-    if (minutes < 60) return `${minutes}m`;
-    const hours = Math.floor(minutes / 60);
-    const remainingMinutes = minutes % 60;
-    if (remainingMinutes === 0) return `${hours}h`;
-    return `${hours}h ${remainingMinutes}m`;
-  };
-
-  // Format time in hours with decimal
-  const formatTimeHours = (minutes?: number) => {
-    if (minutes === undefined || minutes === null) return '';
-    const hours = minutes / 60;
-    return `${hours.toFixed(1)}h`;
-  };
-
   // Format date helper
   const formatDate = (dateString?: string) => {
     if (!dateString) return '';
@@ -101,6 +94,9 @@ function SortableTask({
   const isCompletedStatus = statusLower.includes('complete') || statusLower === 'done';
   const isCompleted = isCompletedStatus || !!task.completedDate;
   const isOverdue = !!task.dueDate && !isCompleted && new Date(task.dueDate) < new Date();
+  const checklist = task.checklistItems || [];
+  const checklistTotal = checklist.length;
+  const checklistDone = checklist.filter((item) => item.completed).length;
 
   // Get task tags
   const taskTags = tags.filter(tag => task.tags.includes(tag.id));
@@ -125,122 +121,63 @@ function SortableTask({
         }));
       }}
     >
-      {/* Area / kind / priority badges */}
       <div className="mb-2 flex flex-wrap gap-1">
-        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${task.area === 'work' ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700'}`}>
-          {task.area === 'work' ? '💼 Work' : '🏡 Personal'}
-        </span>
         {task.kind === 'learning' && (
-          <span className="inline-flex items-center rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">📚 Learning</span>
+          <span className="inline-flex items-center rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">Learning</span>
         )}
         {(task.kind === 'trip' || task.type === 'trip') && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-blue-700">
-            ✈️ Trip{task.location ? ` · ${task.location}` : ''}
+          <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+            Trip{task.location ? ` · ${task.location}` : ''}
           </span>
         )}
         {task.priority && (task.priority === 'high' || task.priority === 'urgent') && (
-          <span className="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">{task.priority === 'urgent' ? '‼ Urgent' : '! High'}</span>
-        )}
-        {task.source && task.source !== 'app' && (
-          <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-500" title="Added from">{task.source === 'mcp' ? '🤖 via MCP' : task.source === 'chat' ? '✨ via chat' : '🔌 via API'}</span>
+          <span className="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">{task.priority === 'urgent' ? 'Urgent' : 'High'}</span>
         )}
       </div>
 
-      {/* Tags */}
+      <h3 className="mb-1 line-clamp-2 font-semibold text-gray-900">{task.title}</h3>
+
+      {plainText(task.description) && (
+        <p className="mb-2 line-clamp-2 text-sm text-gray-500">{plainText(task.description)}</p>
+      )}
+
+      {checklistTotal > 0 && (
+        <div className="mb-2">
+          <div className="mb-1 flex items-center justify-between text-xs text-gray-500">
+            <span>Progress</span>
+            <span>{checklistDone}/{checklistTotal}</span>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-gray-200">
+            <div
+              className="h-1.5 rounded-full bg-blue-500"
+              style={{ width: `${Math.round((checklistDone / checklistTotal) * 100)}%` }}
+            />
+          </div>
+          <ul className="mt-2 space-y-1">
+            {checklist.slice(0, 3).map(item => (
+              <li key={item.id} className="flex items-center text-xs text-gray-600">
+                <span className={`mr-2 inline-block h-3.5 w-3.5 rounded border ${item.completed ? 'border-green-500 bg-green-500' : 'border-gray-300'}`} />
+                <span className={`truncate ${item.completed ? 'text-gray-400 line-through' : ''}`}>{item.text}</span>
+              </li>
+            ))}
+            {checklistTotal > 3 && (
+              <li className="text-[11px] text-gray-400">+{checklistTotal - 3} more</li>
+            )}
+          </ul>
+        </div>
+      )}
+
       {taskTags.length > 0 && (
-        <div className="flex flex-wrap gap-1 mb-2">
+        <div className="mb-2 flex flex-wrap gap-1">
           {taskTags.map((tag) => (
             <span
               key={tag.id}
-              className="px-2 py-1 text-xs rounded-full text-white"
+              className="rounded-full px-2 py-0.5 text-xs text-white"
               style={{ backgroundColor: tag.color }}
             >
               {tag.name}
             </span>
           ))}
-        </div>
-      )}
-
-      {/* Task Title */}
-      <h3 className="font-medium text-gray-900 mb-2 line-clamp-2">{task.title}</h3>
-
-      {/* Description (render sanitized HTML) */}
-      {task.description && (
-        <div
-          className="prose prose-sm max-w-none text-gray-700 mb-2 line-clamp-2"
-          dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(task.description) }}
-        />
-      )}
-
-      {/* Checklist Progress */}
-      {task.checklistItems && task.checklistItems.length > 0 && (
-        <div className="mb-2">
-          <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-            <span>Checklist</span>
-            <span>
-              {task.checklistItems.filter(item => item.completed).length} / {task.checklistItems.length}
-            </span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-1.5">
-            <div 
-              className="bg-blue-500 h-1.5 rounded-full transition-all duration-300"
-              style={{ 
-                width: `${Math.round((task.checklistItems.filter(item => item.completed).length / task.checklistItems.length) * 100)}%` 
-              }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Start Date */}
-      {task.startDate && (
-        <div className="text-xs mb-2 text-gray-500">
-          🟢 Start: {formatDate(task.startDate)}
-        </div>
-      )}
-
-      {/* Due Date */}
-      {task.dueDate && (
-        <div className={`text-xs mb-2 ${isOverdue ? 'text-red-600 font-medium' : 'text-gray-500'}`}>
-          📅 {formatDate(task.dueDate)}
-          {isOverdue && ' (Overdue)'}
-        </div>
-      )}
-
-      {/* Completed Date */}
-      {task.completedDate && (
-        <div className="text-xs mb-2 text-green-600 font-medium">
-          ✅ Completed: {formatDate(task.completedDate)}
-        </div>
-      )}
-
-      {/* Time Information */}
-      <div className="flex items-center gap-2 text-xs text-gray-500 mb-2">
-        {task.timeEstimate && task.timeEstimate > 0 && (
-          <span>⏱️ Est: {formatTimeHours(task.timeEstimate)}</span>
-        )}
-        {task.timeSpent && task.timeSpent > 0 && (
-          <span>⏰ Spent: {formatTimeHours(task.timeSpent)}</span>
-        )}
-      </div>
-
-      {/* Checklist summary */}
-      {task.checklistItems && task.checklistItems.length > 0 && (
-        <div className="mb-2">
-          <div className="text-xs text-gray-500 mb-1">
-            Checklist: {task.checklistItems.filter(i => i.completed).length}/{task.checklistItems.length}
-          </div>
-          <ul className="space-y-1">
-            {task.checklistItems.slice(0, 3).map(item => (
-              <li key={item.id} className="flex items-center text-xs text-gray-600">
-                <span className={`inline-block w-3 h-3 mr-2 rounded border ${item.completed ? 'bg-green-500 border-green-500' : 'border-gray-300'}`} />
-                <span className={`truncate ${item.completed ? 'line-through text-gray-400' : ''}`}>{item.text}</span>
-              </li>
-            ))}
-            {task.checklistItems.length > 3 && (
-              <li className="text-[11px] text-gray-400">+{task.checklistItems.length - 3} more</li>
-            )}
-          </ul>
         </div>
       )}
 
@@ -263,22 +200,42 @@ function SortableTask({
         </div>
       )}
 
-      {/* Action Buttons */}
-      <div className="flex items-center justify-between mt-auto pt-2">
-        <div className="text-[11px] text-gray-400 leading-tight">
-          <div className="font-mono text-gray-500" title={task.id}>ID: {task.id}</div>
-          {task.createdBy && (
-            <div>
-              Created by {task.createdBy}
-              {task.createdAt ? ` · ${formatDate(task.createdAt)}` : ""}
-            </div>
-          )}
-          <div>
-            Updated{task.updatedBy ? ` by ${task.updatedBy}` : ""} ·{" "}
-            {formatDate(task.updatedAt)}
-          </div>
-        </div>
-        <div className="flex items-center space-x-1">
+      <div className="mt-auto flex items-center gap-3 pt-2 text-xs text-gray-500">
+        {checklistTotal > 0 && (
+          <span className="inline-flex items-center gap-1" title="Checklist">
+            <MdChecklist className="text-base" />
+            {checklistDone}/{checklistTotal}
+          </span>
+        )}
+        {task.notes && (
+          <span title="Has notes"><MdChatBubbleOutline className="text-base" /></span>
+        )}
+        {(task.images?.length || 0) > 0 && (
+          <span className="inline-flex items-center gap-1" title="Images">
+            <MdImage className="text-base" />
+            {task.images?.length}
+          </span>
+        )}
+        {task.resourceUrl && (
+          <a
+            href={task.resourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            title="Open link"
+            onClick={(e) => e.stopPropagation()}
+            className="text-gray-500 hover:text-blue-600"
+          >
+            <MdLink className="text-base" />
+          </a>
+        )}
+        {task.dueDate && (
+          <span className={`inline-flex items-center gap-1 ${isOverdue ? "font-medium text-red-600" : ""}`} title={isCompleted && task.completedDate ? `Completed ${formatDate(task.completedDate)}` : undefined}>
+            <MdEvent className="text-base" />
+            {formatDate(task.dueDate)}
+            {isOverdue ? " overdue" : ""}
+          </span>
+        )}
+        <div className="ml-auto flex items-center space-x-1">
           <MdContentCopy
             onClick={cloneTask}
             title="Duplicate task"
@@ -334,6 +291,7 @@ function DroppableColumn({
   showOlder: boolean;
   today: string;
 }) {
+  const dispatch = useAppDispatch();
   const { id, name } = column;
   const tasks = (column.tasks || []).filter((task) => showOlder || !isStaleForBoard(task, today));
   const { isOver, setNodeRef } = useDroppable({
@@ -347,7 +305,19 @@ function DroppableColumn({
         isOver ? 'bg-blue-50 border-2 border-blue-300 border-dashed' : ''
       }`}
     >
-      <p className="text-black">{`${name} (${tasks?.length || 0})`}</p>
+      <div className="mb-1 flex items-center gap-2">
+        <span className={`h-2 w-2 shrink-0 rounded-full ${columnDot(name)}`} />
+        <p className="font-semibold text-black">{name}</p>
+        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-gray-500">{tasks.length}</span>
+        <button
+          type="button"
+          title={`Add a task to ${name}`}
+          onClick={() => dispatch(openAddAndEditTaskModal({ variant: "Add New Task", name }))}
+          className="ml-auto flex h-7 w-7 items-center justify-center rounded-lg text-lg leading-none text-gray-500 hover:bg-white"
+        >
+          +
+        </button>
+      </div>
 
       <SortableContext
         items={tasks?.map(task => task.id) || []}
@@ -390,7 +360,7 @@ function DroppableColumn({
                 ));
               })()
             ) : (
-              <div className="mt-6 h-full rounded-md border-dashed border-4 border-white" />
+              <div className="mt-3 h-16 rounded-lg border border-dashed border-gray-300" />
             ))}
         </div>
       </SortableContext>
