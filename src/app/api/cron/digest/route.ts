@@ -1,6 +1,6 @@
 /**
- * Hourly check. Vercel calls GET with Authorization: Bearer CRON_SECRET.
- * A person is emailed only when their saved hour matches local time.
+ * Daily job at 07:00 UTC. Vercel calls GET with Authorization: Bearer CRON_SECRET.
+ * Frequency still decides the day. This plan cannot wake the job at an arbitrary hour.
  */
 import { NextResponse } from "next/server";
 import { runDueDigests } from "@/server/services/digest";

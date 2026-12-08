@@ -409,6 +409,7 @@ test("digest settings save, timing is local, and send waits for email setup", as
   assert.equal(digestIsDue({ ...base, frequency: "weekdays", now: saturday }), false);
   assert.equal(digestIsDue({ ...base, frequency: "weekly", now: monday }), true);
   assert.equal(digestIsDue({ ...base, frequency: "weekly", now: tuesday }), false);
+  assert.equal(digestIsDue({ ...base, frequency: "daily", hour: 9, now: monday, matchHour: false }), true);
 
   const picked = pickDigestTasks([
     { id: "a", title: "Overdue", dueDate: "2026-12-01", status: "To Do", priority: "high", checklistItems: [{ text: "Call", completed: false }] },

@@ -224,6 +224,7 @@ export async function runDueDigests(now = new Date()): Promise<{ sent: number; s
       timezone: profile.timezone || "Europe/London",
       now,
       lastSentOn: profile.digestLastSentOn,
+      matchHour: false,
     });
     if (!due) {
       skipped += 1;

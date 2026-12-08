@@ -333,20 +333,14 @@ function DigestSection() {
         Send on the schedule below
       </label>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <Field label="Frequency">
-          <select className={inputClass} value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value as typeof form.frequency })}>
-            {FREQUENCIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </Field>
-        <Field label="Local hour">
-          <select className={inputClass} value={form.hour} onChange={(e) => setForm({ ...form, hour: Number(e.target.value) })}>
-            {Array.from({ length: 24 }, (_, hour) => (
-              <option key={hour} value={hour}>{String(hour).padStart(2, "0")}:00</option>
-            ))}
-          </select>
-        </Field>
-      </div>
+      <Field label="Frequency">
+        <select className={inputClass} value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value as typeof form.frequency })}>
+          {FREQUENCIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </Field>
+      <p className="text-sm text-text-muted">
+        It goes out at 07:00 UK time in winter, and 08:00 when the clocks are on British Summer Time. The schedule on this host can only run once a day, so the clock itself cannot be moved.
+      </p>
 
       <fieldset>
         <legend className="mb-2 text-sm font-semibold text-text-primary">What to include</legend>
@@ -368,7 +362,7 @@ function DigestSection() {
       <p className="text-sm text-text-muted">
         {status?.emailConfigured
           ? "Email sending is ready."
-          : "Preview works now. Sending needs HUB_RESEND_API_KEY and HUB_EMAIL_FROM on the server, and CRON_SECRET so the hourly job can run."}
+          : "Preview works now. Sending needs HUB_RESEND_API_KEY and HUB_EMAIL_FROM on the server, and CRON_SECRET so the daily job can run."}
         {status?.lastSentOn ? ` Last sent ${status.lastSentOn}.` : ""}
       </p>
 

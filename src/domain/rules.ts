@@ -457,7 +457,8 @@ export function pickDigestTasks(tasks: DigestSourceTask[], today: string, sectio
   return [...overdue, ...todayItems, ...week];
 }
 
-/** True when this local hour is the chosen send time and this period has not been sent. */
+/** True when this local day matches the schedule and this period has not been sent.
+ * matchHour is false for the once-a-day job, which cannot wake up at an arbitrary hour. */
 export function digestIsDue(input: {
   enabled: boolean;
   frequency: "daily" | "weekdays" | "weekly";
@@ -465,11 +466,12 @@ export function digestIsDue(input: {
   timezone: string;
   now: Date;
   lastSentOn?: string | null;
+  matchHour?: boolean;
 }): boolean {
   if (!input.enabled) return false;
   const today = dayInZone(input.now, input.timezone);
   if (input.lastSentOn === today) return false;
-  if (hourInZone(input.now, input.timezone) !== input.hour) return false;
+  if (input.matchHour !== false && hourInZone(input.now, input.timezone) !== input.hour) return false;
   const dow = weekdayInZone(input.now, input.timezone);
   if (input.frequency === "weekdays" && dow >= 5) return false;
   if (input.frequency === "weekly" && dow !== 0) return false;

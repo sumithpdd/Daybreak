@@ -111,7 +111,7 @@ token is shown once at creation and is not stored.
 
 | Collection | What it is | How it is found |
 |---|---|---|
-| `daybreak_users` | Profile, time zone, morning priorities, email digest settings (`digest`, `digestLastSentOn`) | Document id is the uid. The hourly job finds people with `digest.enabled` equal to true |
+| `daybreak_users` | Profile, time zone, morning priorities, email digest settings (`digest`, `digestLastSentOn`) | Document id is the uid. The daily job finds people with `digest.enabled` equal to true |
 | `daybreak_boards` | Name, area, quarter, columns, sharing | `accessEmails` array-contains the caller's email |
 | `daybreak_tasks` | The work item. Columns live on the board; the task stores `columnId` and `status` (the column name) | `boardId` in the boards the caller can see |
 | `daybreak_goals` | Outcome or learning goal. `quarter` is `YYYY-Q1` or null (ongoing) | `ownerUid` |

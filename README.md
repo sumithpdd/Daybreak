@@ -60,7 +60,7 @@ npm run test:api                   # end-to-end API, sharing, MCP tests (no cred
 | `EARLY_API_KEY`, `EARLY_API_SECRET` | EARLY (Timeular) → Settings → API (server only) |
 | `HUB_PUBLIC_URL` | Optional, server only. OpenAPI spec and links inside the morning email. Leave empty to use the address of the request for the spec |
 | `HUB_RESEND_API_KEY`, `HUB_EMAIL_FROM` | Morning email. Resend API key, and a from address on a domain you have verified there |
-| `CRON_SECRET` | Shared secret for the hourly digest job. Vercel sends it as `Authorization: Bearer` |
+| `CRON_SECRET` | Shared secret for the daily digest job (07:00 UTC). Vercel sends it as `Authorization: Bearer` |
 
 ## Connect LLMs
 
