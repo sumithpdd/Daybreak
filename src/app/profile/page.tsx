@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useGetCurrentUserQuery, useUpdateUserMutation } from "@/redux/services/apiSlice";
+import { useFetchDigestStatusQuery, useGetCurrentUserQuery, usePreviewDigestMutation, useSendDigestNowMutation, useUpdateUserMutation } from "@/redux/services/apiSlice";
 import { useSession } from "@/lib/session";
+import { errMsg } from "@/lib/hub/helpers";
 import Logo from "../components/morning/Logo";
 
 const LEVELS = ["Beginner", "Intermediate", "Advanced"] as const;
@@ -221,6 +222,8 @@ export default function ProfilePage() {
               </Field>
             </section>
 
+            <DigestSection />
+
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -236,5 +239,170 @@ export default function ProfilePage() {
         )}
       </main>
     </div>
+  );
+}
+
+const FREQUENCIES = [
+  ["daily", "Every day"],
+  ["weekdays", "Weekdays"],
+  ["weekly", "Monday only"],
+] as const;
+
+function DigestSection() {
+  const { data: status } = useFetchDigestStatusQuery();
+  const [updateUser, { isLoading: isSaving }] = useUpdateUserMutation();
+  const [preview, { isLoading: isPreviewing }] = usePreviewDigestMutation();
+  const [sendNow, { isLoading: isSending }] = useSendDigestNowMutation();
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  const [letter, setLetter] = useState<{ subject: string; happening: string; items: { taskId: string; title: string; dueDate?: string; why: string; finish: string }[]; closing: string; habits: string[] } | null>(null);
+  const [form, setForm] = useState({
+    enabled: false,
+    frequency: "weekdays" as "daily" | "weekdays" | "weekly",
+    hour: 7,
+    today: true,
+    overdue: true,
+    thisWeek: true,
+    habits: true,
+  });
+
+  useEffect(() => {
+    const d = status?.digest;
+    if (!d) return;
+    setForm({
+      enabled: d.enabled,
+      frequency: d.frequency,
+      hour: d.hour,
+      today: d.sections.today,
+      overdue: d.sections.overdue,
+      thisWeek: d.sections.thisWeek,
+      habits: d.sections.habits,
+    });
+  }, [status]);
+
+  const digest = {
+    enabled: form.enabled,
+    frequency: form.frequency,
+    hour: form.hour,
+    sections: { today: form.today, overdue: form.overdue, thisWeek: form.thisWeek, habits: form.habits },
+  };
+
+  const save = async () => {
+    setError("");
+    try {
+      await updateUser({ userData: { digest } }).unwrap();
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (e) {
+      setError(errMsg(e, "Couldn't save the digest"));
+    }
+  };
+
+  const runPreview = async () => {
+    setError("");
+    try {
+      await updateUser({ userData: { digest } }).unwrap();
+      setLetter(await preview().unwrap());
+    } catch (e) {
+      setError(errMsg(e, "Couldn't write the preview"));
+    }
+  };
+
+  const runSend = async () => {
+    setError("");
+    try {
+      await updateUser({ userData: { digest } }).unwrap();
+      const sent = await sendNow().unwrap();
+      setLetter(sent);
+    } catch (e) {
+      setError(errMsg(e, "Couldn't send the email"));
+    }
+  };
+
+  return (
+    <section className="space-y-5 rounded-3xl border border-border bg-surface/70 p-6 shadow-card sm:p-7">
+      <div>
+        <h2 className="text-lg font-bold text-text-primary">Email digest</h2>
+        <p className="mt-1 text-sm text-text-muted">
+          A morning email to {status?.to || "your sign-in address"}. Gemini writes what is happening, why each task matters, and the next step to finish it.
+        </p>
+      </div>
+
+      <label className="flex items-center gap-3 text-sm font-semibold text-text-primary">
+        <input type="checkbox" checked={form.enabled} onChange={(e) => setForm({ ...form, enabled: e.target.checked })} />
+        Send on the schedule below
+      </label>
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <Field label="Frequency">
+          <select className={inputClass} value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value as typeof form.frequency })}>
+            {FREQUENCIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </Field>
+        <Field label="Local hour">
+          <select className={inputClass} value={form.hour} onChange={(e) => setForm({ ...form, hour: Number(e.target.value) })}>
+            {Array.from({ length: 24 }, (_, hour) => (
+              <option key={hour} value={hour}>{String(hour).padStart(2, "0")}:00</option>
+            ))}
+          </select>
+        </Field>
+      </div>
+
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold text-text-primary">What to include</legend>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {([
+            ["today", "Due today"],
+            ["overdue", "Overdue"],
+            ["thisWeek", "Rest of this week"],
+            ["habits", "Habits still open today"],
+          ] as const).map(([key, label]) => (
+            <label key={key} className="flex items-center gap-2 text-sm text-text-primary">
+              <input type="checkbox" checked={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.checked })} />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <p className="text-sm text-text-muted">
+        {status?.emailConfigured
+          ? "Email sending is ready."
+          : "Preview works now. Sending needs HUB_RESEND_API_KEY and HUB_EMAIL_FROM on the server, and CRON_SECRET so the hourly job can run."}
+        {status?.lastSentOn ? ` Last sent ${status.lastSentOn}.` : ""}
+      </p>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={save} disabled={isSaving} className="rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
+          {isSaving ? "Saving…" : "Save digest"}
+        </button>
+        <button type="button" onClick={runPreview} disabled={isPreviewing} className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-text-primary disabled:opacity-60">
+          {isPreviewing ? "Writing…" : "Preview"}
+        </button>
+        <button type="button" onClick={runSend} disabled={isSending || !status?.emailConfigured} className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-text-primary disabled:opacity-60">
+          {isSending ? "Sending…" : "Send now"}
+        </button>
+        {saved && <span className="text-sm font-semibold text-accent-light">Saved</span>}
+      </div>
+      {error && <p className="text-sm text-red-300">{error}</p>}
+
+      {letter && (
+        <div className="rounded-2xl border border-border/70 bg-surface-2/50 p-4 text-sm text-text-primary">
+          <p className="font-bold">{letter.subject}</p>
+          <p className="mt-2 text-text-muted">{letter.happening}</p>
+          <ul className="mt-3 space-y-3">
+            {letter.items.map((item) => (
+              <li key={item.taskId}>
+                <p className="font-semibold">{item.title}{item.dueDate ? ` · ${item.dueDate}` : ""}</p>
+                <p className="text-text-muted">Why: {item.why}</p>
+                <p className="text-text-muted">To finish: {item.finish}</p>
+              </li>
+            ))}
+          </ul>
+          {letter.habits.length > 0 && <p className="mt-3 text-text-muted">Habits still open: {letter.habits.join(", ")}</p>}
+          <p className="mt-3">{letter.closing}</p>
+        </div>
+      )}
+    </section>
   );
 }

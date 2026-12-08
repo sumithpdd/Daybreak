@@ -9,6 +9,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as rest from "@/app/api/v1/[...path]/route";
 import * as mcpRoute from "@/app/api/mcp/route";
+import * as cronRoute from "@/app/api/cron/digest/route";
+import { digestIsDue, pickDigestTasks } from "@/domain/rules";
 
 const BASE = "http://localhost:3000";
 const ME = "fake:uid-me:me@example.com:1";
@@ -380,6 +382,55 @@ test("goals are measured by linked tasks, boards have a quarter, tags can have a
   const after = (await get("/goals")).body.data.find((g: any) => g.id === goal.body.data.id);
   assert.equal(after.progress.percent, 100);
   assert.equal(after.progress.done, 1);
+});
+
+test("digest settings save, timing is local, and send waits for email setup", async () => {
+  const saved = await patch("/me", {
+    timezone: "Europe/London",
+    digest: {
+      enabled: true,
+      frequency: "weekdays",
+      hour: 7,
+      sections: { today: true, overdue: true, thisWeek: true, habits: false },
+    },
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal(saved.body.data.digest.frequency, "weekdays");
+  assert.equal(saved.body.data.digest.sections.habits, false);
+  assert.equal((await get("/digest")).body.data.emailConfigured, false);
+  assert.equal((await post("/digest/send", {})).status, 503);
+
+  const monday = new Date("2026-12-07T07:00:00Z");
+  const tuesday = new Date("2026-12-08T07:00:00Z");
+  const saturday = new Date("2026-12-12T07:00:00Z");
+  const base = { enabled: true, hour: 7, timezone: "Europe/London", lastSentOn: null as string | null };
+  assert.equal(digestIsDue({ ...base, frequency: "weekdays", now: monday }), true);
+  assert.equal(digestIsDue({ ...base, frequency: "weekdays", now: monday, lastSentOn: "2026-12-07" }), false);
+  assert.equal(digestIsDue({ ...base, frequency: "weekdays", now: saturday }), false);
+  assert.equal(digestIsDue({ ...base, frequency: "weekly", now: monday }), true);
+  assert.equal(digestIsDue({ ...base, frequency: "weekly", now: tuesday }), false);
+
+  const picked = pickDigestTasks([
+    { id: "a", title: "Overdue", dueDate: "2026-12-01", status: "To Do", priority: "high", checklistItems: [{ text: "Call", completed: false }] },
+    { id: "b", title: "Today", dueDate: "2026-12-08", status: "To Do" },
+    { id: "c", title: "Later", dueDate: "2026-12-11", status: "To Do" },
+    { id: "d", title: "Done", dueDate: "2026-12-08", status: "Done", completedDate: "2026-12-08" },
+  ], "2026-12-08", { today: true, overdue: true, thisWeek: true });
+  assert.deepEqual(picked.map((t) => t.id), ["a", "b", "c"]);
+  assert.equal(picked[0].checklistLeft[0], "Call");
+
+  const prev = process.env.CRON_SECRET;
+  delete process.env.CRON_SECRET;
+  assert.equal((await cronRoute.GET(new Request(`${BASE}/api/cron/digest`))).status, 401);
+  process.env.CRON_SECRET = "test-secret";
+  assert.equal((await cronRoute.GET(new Request(`${BASE}/api/cron/digest`, { headers: { Authorization: "Bearer no" } }))).status, 401);
+  const ok = await cronRoute.GET(new Request(`${BASE}/api/cron/digest`, { headers: { Authorization: "Bearer test-secret" } }));
+  assert.equal(ok.status, 200);
+  const body = await ok.json();
+  assert.equal(body.data.reason, "email not configured");
+  assert.equal(body.data.sent, 0);
+  if (prev === undefined) delete process.env.CRON_SECRET;
+  else process.env.CRON_SECRET = prev;
 });
 
 test("OpenAPI spec for ChatGPT", async () => {

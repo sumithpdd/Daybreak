@@ -117,6 +117,20 @@ export function dayInZone(at: Date | string | number, timeZone = DEFAULT_TIMEZON
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
+/** Hour 0-23 in a time zone. */
+export function hourInZone(at: Date, timeZone = DEFAULT_TIMEZONE): number {
+  const part = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hourCycle: "h23" }).formatToParts(at).find((p) => p.type === "hour");
+  const hour = Number(part?.value ?? 0);
+  return hour === 24 ? 0 : hour;
+}
+
+/** 0 Monday through 6 Sunday, in a time zone. */
+export function weekdayInZone(at: Date, timeZone = DEFAULT_TIMEZONE): number {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short" }).format(at);
+  const idx = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(name);
+  return idx < 0 ? 0 : idx;
+}
+
 export function addDays(dayKey: string, n: number): string {
   const [y, m, d] = dayKey.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + n));
@@ -363,4 +377,101 @@ export function pathProgress(steps: Pick<Task, "completedDate" | "status">[], re
     resourcesDone,
     resourcesTotal,
   };
+}
+
+export interface DigestSections {
+  today: boolean;
+  overdue: boolean;
+  thisWeek: boolean;
+}
+
+export interface DigestSourceTask {
+  id: string;
+  title: string;
+  dueDate?: string | null;
+  priority?: "low" | "medium" | "high" | "urgent" | null;
+  kind?: string;
+  area?: string;
+  status?: string;
+  notes?: string;
+  description?: string;
+  completedDate?: string | null;
+  checklistItems?: { text: string; completed: boolean; role?: string; day?: string; start?: string; end?: string }[];
+  relatedIds?: string[];
+}
+
+export interface DigestFact {
+  id: string;
+  title: string;
+  bucket: "overdue" | "today" | "week";
+  dueDate?: string;
+  priority?: string;
+  kind?: string;
+  area?: string;
+  status?: string;
+  notes?: string;
+  checklistLeft: string[];
+  related: string[];
+}
+
+const DIGEST_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
+
+function clip(text: string | undefined, max: number): string | undefined {
+  const clean = (text || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  if (!clean) return undefined;
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+}
+
+function checklistLine(item: NonNullable<DigestSourceTask["checklistItems"]>[number]): string {
+  const when = item.start && item.end ? `${item.start} to ${item.end} ` : item.start ? `${item.start} ` : "";
+  const role = item.role === "learning" ? "Learning: " : "";
+  return `${when}${role}${item.text}`.trim();
+}
+
+/** Open tasks for the morning email, capped so the letter stays short. */
+export function pickDigestTasks(tasks: DigestSourceTask[], today: string, sections: DigestSections): DigestFact[] {
+  const titles = new Map(tasks.map((t) => [t.id, t.title]));
+  const sunday = weekOf(today)[6];
+  const open = tasks.filter((t) => !isTaskDone({ ...t, status: t.status || "" }) && t.dueDate);
+  const fact = (t: DigestSourceTask, bucket: DigestFact["bucket"]): DigestFact => ({
+    id: t.id,
+    title: t.title,
+    bucket,
+    dueDate: t.dueDate?.slice(0, 10),
+    priority: t.priority || undefined,
+    kind: t.kind,
+    area: t.area,
+    status: t.status,
+    notes: clip(t.notes || t.description, 280),
+    checklistLeft: (t.checklistItems || []).filter((i) => !i.completed).slice(0, 5).map(checklistLine),
+    related: (t.relatedIds || []).map((id) => titles.get(id)).filter((x): x is string => !!x).slice(0, 3),
+  });
+  const byRank = (a: DigestSourceTask, b: DigestSourceTask) =>
+    (DIGEST_RANK[a.priority || ""] ?? 4) - (DIGEST_RANK[b.priority || ""] ?? 4) ||
+    (a.dueDate || "").localeCompare(b.dueDate || "") ||
+    a.title.localeCompare(b.title);
+  const due = (t: DigestSourceTask) => (t.dueDate || "").slice(0, 10);
+  const overdue = sections.overdue ? open.filter((t) => due(t) < today).sort(byRank).slice(0, 8).map((t) => fact(t, "overdue")) : [];
+  const todayItems = sections.today ? open.filter((t) => due(t) === today).sort(byRank).slice(0, 12).map((t) => fact(t, "today")) : [];
+  const week = sections.thisWeek ? open.filter((t) => due(t) > today && due(t) <= sunday).sort(byRank).slice(0, 12).map((t) => fact(t, "week")) : [];
+  return [...overdue, ...todayItems, ...week];
+}
+
+/** True when this local hour is the chosen send time and this period has not been sent. */
+export function digestIsDue(input: {
+  enabled: boolean;
+  frequency: "daily" | "weekdays" | "weekly";
+  hour: number;
+  timezone: string;
+  now: Date;
+  lastSentOn?: string | null;
+}): boolean {
+  if (!input.enabled) return false;
+  const today = dayInZone(input.now, input.timezone);
+  if (input.lastSentOn === today) return false;
+  if (hourInZone(input.now, input.timezone) !== input.hour) return false;
+  const dow = weekdayInZone(input.now, input.timezone);
+  if (input.frequency === "weekdays" && dow >= 5) return false;
+  if (input.frequency === "weekly" && dow !== 0) return false;
+  return true;
 }

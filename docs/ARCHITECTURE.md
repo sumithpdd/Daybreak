@@ -38,7 +38,7 @@ Browser (React)                     LLM apps                   Scripts / ChatGPT
 | REST | `src/server/api/endpoints.ts`, `registry.ts`, `src/app/api/v1/[...path]/route.ts` | Each endpoint is declared once: method, path, scope, Zod schemas, handler. The router and the OpenAPI spec are generated from that list. |
 | Tools | `src/server/tools/catalog.ts` | One catalog of LLM tools (name, description, scope, Zod input, run). The MCP server and the Gemini chat both use it. |
 | MCP | `packages/hub-mcp/`, `src/app/api/mcp/route.ts` | Stateless Streamable HTTP; one server per request. |
-| AI | `src/server/ai/`, `src/server/services/ai.ts` | Gemini through the Vercel AI SDK with model fallback: chat, quick add, day summaries. |
+| AI | `src/server/ai/`, `src/server/services/ai.ts`, `src/server/services/digest.ts` | Gemini through the Vercel AI SDK with model fallback: chat, quick add, day summaries, and the morning email. |
 | Client | `src/redux/services/apiSlice.ts`, `src/app/` | RTK Query over `/api/v1`. Components never import server code or Firestore. Firebase in the browser is for sign-in only. |
 
 ## Access model

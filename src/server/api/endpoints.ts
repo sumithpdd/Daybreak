@@ -11,6 +11,7 @@ import { activities, categories, habits, okrs, tags, trips } from "../services/c
 import * as time from "../services/time";
 import * as daily from "../services/daily";
 import { quickAdd, suggestFields, summariseDay } from "../services/ai";
+import { digestStatus, previewDigest, sendDigest } from "../services/digest";
 import * as goals from "../services/goals";
 import * as images from "../services/images";
 import { earlyConfigured, syncEarly } from "../services/early";
@@ -43,6 +44,9 @@ export const endpoints: Endpoint[] = [
   ep({ id: "updateMe", method: "PATCH", path: "/me", scope: "write", tag: "Me", summary: "Update profile, time zone or morning priorities", body: S.ProfilePatch, handler: ({ caller, body }) => updateProfile(caller, body) }),
   ep({ id: "getOverview", method: "GET", path: "/overview", scope: "read", tag: "Me", gpt: true, summary: "Today at a glance: open tasks by area, due today, overdue, running timer, habits, learning paths", handler: ({ caller }) => daily.overview(caller) }),
   ep({ id: "getReview", method: "GET", path: "/review", scope: "read", tag: "Me", gpt: true, summary: "Why open tasks are unfinished, duplicate titles, related tasks, and how habits are going", handler: ({ caller }) => daily.taskReview(caller) }),
+  ep({ id: "getDigest", method: "GET", path: "/digest", scope: "read", tag: "Me", summary: "Whether the morning email is configured, and the saved schedule", handler: ({ caller }) => digestStatus(caller) }),
+  ep({ id: "previewDigest", method: "POST", path: "/digest/preview", scope: "read", tag: "Me", summary: "Ask Gemini for today's digest. Nothing is sent.", handler: ({ caller }) => previewDigest(caller) }),
+  ep({ id: "sendDigest", method: "POST", path: "/digest/send", scope: "write", tag: "Me", summary: "Write today's digest with Gemini and email it now", handler: ({ caller }) => sendDigest(caller) }),
 
   // ── Boards ──
   ep({ id: "listBoards", method: "GET", path: "/boards", scope: "read", tag: "Boards", gpt: true, summary: "Boards you own or that are shared with you, with columns and tasks", query: z.object({ withTasks: z.enum(["true", "false"]).default("true") }), handler: ({ caller, query }) => boards.listBoards(caller, { withTasks: query.withTasks !== "false" }) }),

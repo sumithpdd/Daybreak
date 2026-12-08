@@ -124,6 +124,17 @@ export const fireStoreApi = createApi({
     updatePriorities: b.mutation<IUser, IUser["priorities"]>({ query: (priorities) => ({ url: "/me", method: "PATCH", body: { priorities } }), invalidatesTags: ["Me"] }),
     fetchOverview: b.query<Overview, void>({ query: () => ({ url: "/overview" }), providesTags: ["Overview"] }),
     fetchReview: b.query<TaskReview, void>({ query: () => ({ url: "/review" }), providesTags: ["Boards", "Habits", "HabitLogs", "Overview"] }),
+    fetchDigestStatus: b.query<{ emailConfigured: boolean; to: string; digest: IUser["digest"] | null; lastSentOn: string | null }, void>({
+      query: () => ({ url: "/digest" }),
+      providesTags: ["Me"],
+    }),
+    previewDigest: b.mutation<{ subject: string; happening: string; items: { taskId: string; title: string; dueDate?: string; why: string; finish: string }[]; closing: string; habits: string[]; date: string }, void>({
+      query: () => ({ url: "/digest/preview", method: "POST" }),
+    }),
+    sendDigestNow: b.mutation<{ to: string; subject: string; happening: string; closing: string; habits: string[]; date: string; items: { taskId: string; title: string; dueDate?: string; why: string; finish: string }[] }, void>({
+      query: () => ({ url: "/digest/send", method: "POST" }),
+      invalidatesTags: ["Me"],
+    }),
     suggestFields: b.mutation<{ title: string; description: string; icon: string | null; model: string }, { subject: "task" | "goal" | "board" | "tag"; text: string; field?: "title" | "description" | "all" }>({
       query: (body) => ({ url: "/ai/suggest", method: "POST", body }),
     }),
@@ -292,6 +303,9 @@ export const {
   useUpdatePrioritiesMutation,
   useFetchOverviewQuery,
   useFetchReviewQuery,
+  useFetchDigestStatusQuery,
+  usePreviewDigestMutation,
+  useSendDigestNowMutation,
   useSuggestFieldsMutation,
   useFetchGoalsQuery,
   useSaveGoalMutation,

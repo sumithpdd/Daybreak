@@ -58,7 +58,9 @@ npm run test:api                   # end-to-end API, sharing, MCP tests (no cred
 | `HUB_ALLOWED_EMAILS` | Google accounts allowed to sign in and use the API |
 | `HUB_GEMINI_API_KEY`, `HUB_GEMINI_MODEL` | https://aistudio.google.com/apikey (server only) |
 | `EARLY_API_KEY`, `EARLY_API_SECRET` | EARLY (Timeular) → Settings → API (server only) |
-| `HUB_PUBLIC_URL` | Optional, server only. OpenAPI spec. Leave empty to use the address of the request |
+| `HUB_PUBLIC_URL` | Optional, server only. OpenAPI spec and links inside the morning email. Leave empty to use the address of the request for the spec |
+| `HUB_RESEND_API_KEY`, `HUB_EMAIL_FROM` | Morning email. Resend API key, and a from address on a domain you have verified there |
+| `CRON_SECRET` | Shared secret for the hourly digest job. Vercel sends it as `Authorization: Bearer` |
 
 ## Connect LLMs
 

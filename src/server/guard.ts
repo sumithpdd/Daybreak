@@ -48,7 +48,7 @@ export function limitAnonymous(req: Request) {
 
 /** Signed-in or token calls. AI routes are tighter because they call Gemini. */
 export function limitCaller(req: Request, uid: string, path: string, method: string) {
-  const ai = path.startsWith("/ai/") || path === "/chat" || path === "/days/summary" || path === "/tasks/quick-add";
+  const ai = path.startsWith("/ai/") || path === "/chat" || path === "/days/summary" || path === "/tasks/quick-add" || path.startsWith("/digest");
   if (ai) hit(`ai:${uid}`, 20, WINDOW_MS);
   if (path === "/tokens" && method === "POST") hit(`mint:${uid}`, 8, 60 * WINDOW_MS);
   if (path === "/mcp") hit(`mcp:${uid}`, 120, WINDOW_MS);

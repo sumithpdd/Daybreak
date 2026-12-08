@@ -60,8 +60,12 @@ function docRef(path: string): any {
 }
 
 type Filter = { field: string; op: string; value: unknown };
+function readPath(d: Data, field: string): unknown {
+  return field.split(".").reduce<unknown>((cur, key) => (cur && typeof cur === "object" ? (cur as Data)[key] : undefined), d);
+}
+
 const matches = (d: Data, f: Filter) => {
-  const v = d[f.field];
+  const v = readPath(d, f.field);
   if (f.op === "==") return f.value === null ? v === null : v === f.value;
   if (f.op === "in") return (f.value as unknown[]).includes(v);
   if (f.op === "array-contains") return Array.isArray(v) && v.includes(f.value);

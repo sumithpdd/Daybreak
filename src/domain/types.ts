@@ -180,6 +180,14 @@ export interface Profile extends Timestamps {
   website?: string;
   timezone: string;
   priorities: { id: string; text: string; done: boolean }[];
+  /** Morning email. digestLastSentOn is the local day it last went out. */
+  digest?: {
+    enabled: boolean;
+    frequency: "daily" | "weekdays" | "weekly";
+    hour: number;
+    sections: { today: boolean; overdue: boolean; thisWeek: boolean; habits: boolean };
+  };
+  digestLastSentOn?: string | null;
   integrations?: { early?: { lastSyncAt?: string; lastImported?: number } };
 }
 

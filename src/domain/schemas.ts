@@ -305,6 +305,20 @@ export const DailyLogInput = z.object({
 
 export const Priority3 = z.object({ id: id, text: z.string().max(300), done: z.boolean() });
 
+export const DigestSections = z.object({
+  today: z.boolean(),
+  overdue: z.boolean(),
+  thisWeek: z.boolean(),
+  habits: z.boolean(),
+});
+
+export const DigestSettings = z.object({
+  enabled: z.boolean(),
+  frequency: z.enum(["daily", "weekdays", "weekly"]),
+  hour: z.number().int().min(0).max(23),
+  sections: DigestSections,
+});
+
 export const ProfilePatch = z.object({
   name: z.string().max(100).optional(),
   displayName: z.string().max(100).optional(),
@@ -320,6 +334,7 @@ export const ProfilePatch = z.object({
   website: z.string().max(300).optional(),
   timezone: z.string().max(60).optional(),
   priorities: z.array(Priority3).max(10).optional(),
+  digest: DigestSettings.optional(),
 });
 
 // ── AI ───────────────────────────────────────────────────────────────────────
