@@ -54,7 +54,7 @@ keeps working in Copilot and Claude.
 The GPT spec includes review, goals, OKRs, learning paths, create, update, and complete. The full spec is at
 `/api/v1/openapi.json`.
 
-Claude and Copilot get the learning-path rules from the MCP server. ChatGPT does not, so paste the ChatGPT instructions from `/mcp`. Do not mark a step done unless you say the evidence exists. An OKR is linked only when its text already matches. Iwoot and DevFest London are personal, not work. Google I/O Connect Berlin 2026 is a completed personal trip. Leave it done unless you ask to reopen it.
+Claude and Copilot get the learning-path rules from the MCP server. ChatGPT does not, so paste the ChatGPT instructions from `/mcp`. Do not mark a step done unless you say the evidence exists. An OKR is linked only when its text already matches. Iwoot and DevFest London are personal, not work. Google I/O Connect Berlin 2026 is a completed personal trip. Leave it done unless you ask to reopen it. An event keeps sessions and learnings in its checklist (role session or learning). Do not create a second list for the same items.
 
 ## Tools
 

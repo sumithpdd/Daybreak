@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Modal, ModalBody } from "./Modal";
-import EventLists from "./EventLists";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
   getAddAndEditTaskModalValue,
@@ -42,17 +41,18 @@ interface ITaskData {
   timeSpent: number; // in minutes
   timeEstimate?: number; // in minutes
   checklistItems?: IChecklistItem[]; // Array of checklist items
-  sessions?: { id: string; title: string; day?: string; start?: string; end?: string; attended: boolean }[];
-  learnings?: { id: string; text: string; captured: boolean }[];
   notes?: string;
   updatedBy?: string;
   type?: 'task' | 'trip';
   area?: 'work' | 'personal';
-  kind?: 'task' | 'learning' | 'trip';
+  kind?: 'task' | 'learning' | 'trip' | 'event';
   priority?: 'low' | 'medium' | 'high' | 'urgent';
   location?: string;
   bookingRef?: string;
   goalId?: string | null;
+  resourceUrl?: string;
+  relatedIds?: string[];
+  startDate?: string;
 }
 
 // These will be populated from the API
@@ -70,8 +70,6 @@ let initialTaskData: ITaskData = {
   timeSpent: 0,
   timeEstimate: undefined,
   checklistItems: [],
-  sessions: [],
-  learnings: [],
   notes: "",
 };
 
@@ -148,8 +146,6 @@ export default function AddOrEditTaskModal() {
               timeSpent: activeTask.timeSpent || 0,
               timeEstimate: activeTask.timeEstimate || undefined,
               checklistItems: activeTask.checklistItems || [],
-              sessions: activeTask.sessions || [],
-              learnings: activeTask.learnings || [],
               type: activeTask.type || 'task',
               area: activeTask.area || activeBoard.area || 'personal',
               kind: activeTask.kind || (activeTask.type === 'trip' ? 'trip' : 'task'),
@@ -157,6 +153,10 @@ export default function AddOrEditTaskModal() {
               location: activeTask.location || "",
               bookingRef: activeTask.bookingRef || "",
               goalId: activeTask.goalId || null,
+              notes: activeTask.notes || "",
+              resourceUrl: activeTask.resourceUrl || "",
+              relatedIds: activeTask.relatedIds || [],
+              startDate: activeTask.startDate || undefined,
             });
           }
         }
@@ -374,13 +374,14 @@ export default function AddOrEditTaskModal() {
                 className="border border-gray-300 w-full p-3 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 value={taskData?.kind || 'task'}
                 onChange={(e) => {
-                  const kind = e.target.value as 'task' | 'learning' | 'trip';
+                  const kind = e.target.value as 'task' | 'learning' | 'trip' | 'event';
                   if (taskData) setTaskData({ ...taskData, kind, type: kind === 'trip' ? 'trip' : 'task' });
                 }}
               >
                 <option value="task">Task</option>
-                <option value="learning">📚 Learning</option>
-                <option value="trip">✈️ Trip</option>
+                <option value="learning">Learning</option>
+                <option value="trip">Trip</option>
+                <option value="event">Event</option>
               </select>
             </div>
             <div>
@@ -400,7 +401,7 @@ export default function AddOrEditTaskModal() {
             </div>
           </div>
 
-          {(taskData?.kind === 'trip' || taskData?.type === 'trip') && (
+          {(taskData?.kind === 'trip' || taskData?.kind === 'event' || taskData?.type === 'trip') && (
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium text-gray-700">Location</label>
@@ -442,6 +443,7 @@ export default function AddOrEditTaskModal() {
 
           {/* Checklist */}
           <Checklist
+            kind={taskData?.kind || "task"}
             items={taskData?.checklistItems || []}
             onItemsChange={(items) => {
               if (taskData) {
@@ -534,16 +536,6 @@ export default function AddOrEditTaskModal() {
                     ))}
                   </select>
                 </div>
-              </div>
-
-              <div>
-                <p className="text-sm font-medium text-gray-700">Event</p>
-                <p className="mb-2 text-xs text-gray-500">Add sessions and learnings when this task is an event. Tick a session when you attend it, and a learning when you have written it down.</p>
-                <EventLists
-                  sessions={taskData?.sessions || []}
-                  learnings={taskData?.learnings || []}
-                  onChange={(next) => taskData && setTaskData({ ...taskData, ...next })}
-                />
               </div>
 
               {/* Notes */}

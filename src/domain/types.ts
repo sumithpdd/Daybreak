@@ -70,8 +70,6 @@ export interface Task extends Timestamps {
   timeSpent: number;
   timeEstimate?: number;
   checklistItems: ChecklistItem[];
-  sessions?: z.infer<typeof S.EventSession>[];
-  learnings?: z.infer<typeof S.EventLearning>[];
   okrId?: string | null;
   keyResultId?: string | null;
   progress?: number;

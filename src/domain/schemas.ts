@@ -12,7 +12,7 @@ export const Area = z.enum(AREAS);
 export type Area = z.infer<typeof Area>;
 
 /** What sort of task it is. Learning tasks can belong to a learning path. */
-export const KINDS = ["task", "learning", "trip"] as const;
+export const KINDS = ["task", "learning", "trip", "event"] as const;
 export const Kind = z.enum(KINDS);
 export type Kind = z.infer<typeof Kind>;
 
@@ -64,31 +64,20 @@ export const BoardInput = z.object({
 });
 export const BoardPatch = patchOf(BoardInput);
 
+const clock = z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM");
+
 export const ChecklistItem = z.object({
   id: id,
   text: z.string().max(500),
   completed: z.boolean(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
-});
-
-const clock = z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM");
-
-/** A talk or block at an event. Attended is what you cross off. */
-export const EventSession = z.object({
-  id,
-  title: z.string().trim().min(1).max(300),
+  /** item is a normal subtask. session and learning are used when the task kind is event. */
+  role: z.enum(["item", "session", "learning"]).optional(),
   day: day.optional(),
   start: clock.optional(),
   end: clock.optional(),
-  attended: z.boolean().default(false),
-});
-
-/** Something to write down from an event. Captured is what you cross off. */
-export const EventLearning = z.object({
-  id,
-  text: z.string().trim().min(1).max(500),
-  captured: z.boolean().default(false),
+  url: z.url().optional(),
 });
 
 /** Fields a caller may set on a task. Names match Daybreak's original model. */
@@ -97,7 +86,7 @@ export const TaskFields = z.object({
   description: z.string().max(50_000).optional().describe("HTML or plain text"),
   notes: z.string().max(5000).optional(),
   area: Area.optional().describe("work or personal; defaults to the board's area"),
-  kind: Kind.optional().describe("task, learning or trip; defaults to task"),
+  kind: Kind.optional().describe("task, learning, trip or event; defaults to task"),
   priority: Priority.optional(),
   tags: z.array(id).max(30).optional().describe("Tag ids"),
   assignedTo: z.array(z.string()).max(20).optional().describe("Emails"),
@@ -105,9 +94,7 @@ export const TaskFields = z.object({
   startDate: isoDate.optional().nullable(),
   timeEstimate: z.number().min(0).max(100_000).optional().describe("Minutes"),
   timeSpent: z.number().min(0).max(1_000_000).optional().describe("Minutes"),
-  checklistItems: z.array(ChecklistItem).max(100).optional(),
-  sessions: z.array(EventSession).max(40).optional().describe("Event sessions you can mark attended"),
-  learnings: z.array(EventLearning).max(40).optional().describe("Event takeaways you can mark captured"),
+  checklistItems: z.array(ChecklistItem).max(100).optional().describe("Subtasks. For an event, role session is a talk and role learning is a takeaway. For learning or trip, the same list is the plan."),
   okrId: id.optional().nullable(),
   keyResultId: id.optional().nullable(),
   progress: z.number().min(0).max(100).optional(),

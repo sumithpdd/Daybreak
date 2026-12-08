@@ -1,6 +1,5 @@
 import { useEffect, useState, useRef } from "react";
 import { useFetchBoardsQuery, useMoveTaskMutation, useFetchUsersQuery, useFetchTagsQuery, useCreateBoardMutation, useGetCurrentUserQuery, useAddTaskMutation, useUpdateTaskMutation } from "@/redux/services/apiSlice";
-import EventLists from "./EventLists";
 import { useAppSelector, useAppDispatch } from "@/redux/hooks";
 import { getCurrentBoardName, openAddAndEditBoardModal, openAddAndEditTaskModal, openDeleteBoardAndTaskModal, setCurrentBoardName } from "@/redux/features/appSlice";
 import { signIn, useSession } from '@/lib/session';
@@ -155,15 +154,25 @@ function SortableTask({
               style={{ width: `${Math.round((checklistDone / checklistTotal) * 100)}%` }}
             />
           </div>
-          <ul className="mt-2 space-y-1">
-            {checklist.slice(0, 3).map(item => (
-              <li key={item.id} className="flex items-center text-xs text-gray-600">
-                <span className={`mr-2 inline-block h-3.5 w-3.5 rounded border ${item.completed ? 'border-green-500 bg-green-500' : 'border-gray-300'}`} />
-                <span className={`truncate ${item.completed ? 'text-gray-400 line-through' : ''}`}>{item.text}</span>
+          <ul className="mt-2 space-y-1" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+            {checklist.slice(0, task.kind === "event" ? 8 : 3).map(item => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className="flex w-full items-center text-left text-xs text-gray-600"
+                  onClick={() => updateTask({
+                    taskId: task.id,
+                    taskData: { checklistItems: checklist.map((row) => row.id === item.id ? { ...row, completed: !row.completed } : row) },
+                  })}
+                >
+                  <span className={`mr-2 inline-block h-3.5 w-3.5 shrink-0 rounded border ${item.completed ? 'border-green-500 bg-green-500' : 'border-gray-300'}`} />
+                  {item.start && <span className="mr-1 shrink-0 text-violet-700">{item.start}</span>}
+                  <span className={`truncate ${item.completed ? 'text-gray-400 line-through' : ''}`}>{item.text}</span>
+                </button>
               </li>
             ))}
-            {checklistTotal > 3 && (
-              <li className="text-[11px] text-gray-400">+{checklistTotal - 3} more</li>
+            {checklistTotal > (task.kind === "event" ? 8 : 3) && (
+              <li className="text-[11px] text-gray-400">+{checklistTotal - (task.kind === "event" ? 8 : 3)} more</li>
             )}
           </ul>
         </div>
@@ -201,16 +210,6 @@ function SortableTask({
           ))}
         </div>
       )}
-
-      {(task.sessions?.length || task.learnings?.length) ? (
-        <div className="mb-2" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-          <EventLists
-            sessions={task.sessions}
-            learnings={task.learnings}
-            onChange={(next) => updateTask({ taskId: task.id, taskData: next })}
-          />
-        </div>
-      ) : null}
 
       <div className="mt-auto flex items-center gap-3 pt-2 text-xs text-gray-500">
         {checklistTotal > 0 && (

@@ -145,7 +145,7 @@ export const hubTools: HubTool[] = [
   t({
     name: "list_tasks",
     title: "Find tasks",
-    description: "Find tasks. Filter by area (work|personal), kind (task|learning|trip), state (open|done|all, default open), boardId, learningPathId, dueBefore/dueAfter (YYYY-MM-DD) or text q.",
+    description: "Find tasks. Filter by area (work|personal), kind (task|learning|trip|event), state (open|done|all, default open), boardId, learningPathId, dueBefore/dueAfter (YYYY-MM-DD) or text q.",
     scope: "read",
     input: S.TaskQuery.extend({ limit: z.number().int().min(1).max(200).default(50) }),
     run: async (c, i) => (await boards.listTasks(c, i)).map(brief),
@@ -248,7 +248,7 @@ export const hubTools: HubTool[] = [
     name: "create_task",
     title: "Create a task",
     description:
-      "Create a task. Always set area: work (job, clients, colleagues) or personal. Iwoot and DevFest London / GDG London volunteering are personal, not work. Google I/O Connect Berlin 2026 is already a completed personal trip. Do not create it again. kind: task (default), learning (study, courses, certifications) or trip. Board defaults to your board for that area; give boardId or status (column name) to choose. Dates YYYY-MM-DD.",
+      "Create a task. Always set area: work (job, clients, colleagues) or personal. Iwoot and DevFest London / GDG London volunteering are personal, not work. Google I/O Connect Berlin 2026 is already a completed personal trip. Do not create it again. kind: task (default), learning (study), trip, or event. For an event, put talks and takeaways in checklistItems (role session or learning, with day, start and end). Do not also create separate tasks for those items. Board defaults to your board for that area; give boardId or status (column name) to choose. Dates YYYY-MM-DD.",
     scope: "write",
     input: S.TaskCreate,
     run: async (c, i) => brief(await boards.createTask(c, i)),
@@ -267,7 +267,7 @@ export const hubTools: HubTool[] = [
   t({
     name: "update_task",
     title: "Update a task",
-    description: "Change a task or learning step: title, notes, dueDate, stage, goalId, okrId, area, kind, priority, sessions, learnings, or move it by status (column name). Sessions are event talks with attended. Learnings are takeaways with captured. Set okrId only when list_okrs shows a matching objective. Do not mark a step done unless the user says the evidence exists. Google I/O Connect Berlin 2026 is already done. Do not move it back to open unless the user asks.",
+    description: "Change a task or learning step: title, notes, dueDate, stage, goalId, okrId, area, kind, priority, checklistItems, or move it by status (column name). Event sessions and learnings are checklist items (role session or learning, completed is the tick). Set okrId only when list_okrs shows a matching objective. Do not mark a step done unless the user says the evidence exists. Google I/O Connect Berlin 2026 is already done. Do not move it back to open unless the user asks.",
     scope: "write",
     input: S.TaskPatch.extend({ taskId: z.string() }),
     run: async (c, { taskId, ...patch }) => brief(await boards.updateTask(c, taskId, patch)),
